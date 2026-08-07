@@ -25,8 +25,16 @@ import { SITE } from '../../consts';
       {SITE.role}
     </p>
 
+    {/*
+      The explicit {' '} is load-bearing. The compiler strips whitespace between
+      adjacent elements, which emitted `</span><span>` and made the accessible
+      name read "Gabriele AntonioRicucci" — one run, announced as a single word
+      by a screen reader. The lines are block-level, so the space costs nothing
+      visually but restores the word boundary for assistive technology, for text
+      selection and for copy-paste.
+    */}
     <h1 id="hero-heading" class="display-xl hero__heading">
-      <span class="hero__line" data-hero-line>Gabriele Antonio</span>
+      <span class="hero__line" data-hero-line>Gabriele Antonio</span>{' '}
       <span class="hero__line" data-hero-line>Ricucci</span>
     </h1>
 

@@ -23,17 +23,22 @@ const isHome = currentPath === '/' || currentPath === '';
 
 <header class="site-header" data-site-header>
   <div class="site-header__inner">
-    <a
-      class="site-header__brand"
-      href="/"
-      aria-label={`${SITE.name} — home`}
-      aria-current={isHome ? 'page' : undefined}
-    >
+    <!--
+      No `aria-label` here on purpose. An override would replace the accessible
+      name with a string that omits the role line, and WCAG 2.5.3 (Label in
+      Name) requires the visible text to be contained in the accessible name —
+      otherwise a speech-input user reading the header aloud cannot activate the
+      link. Naming the link from its own content keeps the two in step
+      automatically: when the role line is display:none below 36rem it leaves
+      both the visible text and the accessible name at once.
+    -->
+    <a class="site-header__brand" href="/" aria-current={isHome ? 'page' : undefined}>
       <BrandMark size={34} surface="navy-deep" loading="eager" />
       <span class="site-header__wordmark">
         <span class="site-header__name">{SITE.name}</span>
         <span class="site-header__role">{SITE.role}</span>
       </span>
+      <span class="visually-hidden">— home</span>
     </a>
 
     <button

@@ -184,22 +184,47 @@ Enable Pages with **Source: GitHub Actions** in repository settings before the f
 
 ## Verified
 
-- `npm run check` — 0 errors, 0 warnings, 0 hints across 30 files.
-- `npm run build` — 3 pages, monogram re-encoded to WebP (934 kB → 1–4 kB per variant).
-- Static HTML contains exactly one `<h1>` and nine `<h2>`, all ten section ids in order, skip link, `lang`, canonical.
-- 23 ScrollTriggers created against the window scroller; reveals complete on scroll, nothing left hidden at page bottom.
-- Header condense/retract, and retraction correctly suppressed while focus is inside.
-- Mobile nav at 430 px: toggle appears below 768 px, `aria-expanded` toggles, panel clips open to its full 227 px, links leave the tab order when closed, Escape closes and returns focus.
-- No horizontal overflow at 320/375/430/500/576/600/700/767/900/1280 px.
+Measured against a **production build** (`dist/`) served over HTTP, driven by Puppeteer and Lighthouse against Chrome 151. The harness lives outside this repo so no test tooling is added to `package.json`.
+
+**Lighthouse — 100 / 100 / 100 / 100** on both routes, mobile and desktop:
+
+| Route | Form factor | Perf | A11y | Best practices | SEO | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | mobile | 100 | 100 | 100 | 100 | 1.5 s | 0 ms | 0.001 |
+| `/` | desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 ms | 0 |
+| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.4 s | 0 ms | 0.001 |
+| `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 ms | 0 |
+
+- **axe-core: 0 violations** on both routes at 1440 px and 390 px.
+- **Reduced motion, via real CDP media emulation** (not a CSS override): all 47 `[data-reveal]` elements are at full opacity with no transform at load, so nothing depends on scrolling or on GSAP. The nav opens and re-closes within 120 ms — far inside the normal 520 ms transition — confirming transitions collapse and no delay leaves a closed control focusable.
+- **Responsive: 18 runs** (320/375/390/430/768/1024/1280/1440/1920 px × both routes) with zero horizontal overflow and zero stranded reveals after a full scroll.
+- **Keyboard:** first Tab reaches the skip link, which slides fully on screen within 150 ms (and instantly under reduced motion) and moves focus to `<main>`; closed mobile panel links never enter the tab order; Enter opens the menu, Tab enters it, Escape closes it and returns focus to the toggle; every focus stop shows a 2 px ring.
+- **Structure:** one `<h1>`, correct `h2`/`h3` nesting with no skipped levels, landmarks `main` / `footer` / `nav[Primary]` / `nav[Footer]`, no duplicate landmark names.
+- **Routing:** `/work/fantayoupong` resolves with and without a trailing slash, unknown paths serve the custom 404, canonicals are absolute and correct, sitemap lists exactly the two real pages, and no asset reference is non-root-relative.
 
 ## Known gaps
 
-- **Lighthouse has not been run.** Targets: Performance ≥ 90, Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 95.
-- **`prefers-reduced-motion` is verified by code inspection, not at runtime.** The CSS overrides and the `requires: ['motionOk']` gate are in place but have not been exercised with the OS setting enabled.
-- **No `og:image`.** Needs a designed share card; a cropped monogram would look accidental at 1200×630.
-- **The favicons are crops of the supplied monogram** (a masking operation, no redrawing). They need sign-off, or replacement from a proper source.
-- **A transparent or vector GAR source** would unlock the mark on ivory surfaces and richer mask-based reveals.
+- **No `og:image`.** Deferred by decision. The Open Graph plumbing is in place and awaits a designed 1200×630 asset; a cropped monogram would look accidental.
+- **The favicons are crops of the supplied monogram** (a masking operation, no redrawing), approved as a temporary solution pending a dedicated simplified or vector mark.
+- **No transparent or vector GAR source exists.** Until one does, the mark is navy-surface only — no background removal, no vectorisation, no reconstruction in CSS or type.
+- **Lighthouse throttling is simulated**, and the site was measured over localhost. Real-world figures over GitHub Pages will differ, though headroom is large.
+- `forced-reflow-insight` appears as a non-weighted diagnostic on the homepage. Harmless at TBT 0 ms, but worth re-checking once the Phase 2 scroll sequences land.
 - Real content — project screenshots, extended experience — is intentionally absent. Nothing here is invented.
+
+## Payload
+
+Transferred bytes for a cold homepage load (uncompressed, as served by the local preview; GitHub Pages compresses text assets automatically):
+
+| Asset | Raw | Gzip |
+| --- | --- | --- |
+| `gsap` chunk | 112.8 kB | **44.4 kB** |
+| `BaseLayout` CSS | 18.5 kB | 4.5 kB |
+| homepage CSS | 8.6 kB | 1.7 kB |
+| homepage HTML | 23.4 kB | 4.9 kB |
+| boot script | 3.3 kB | 1.5 kB |
+| monogram (3 marks, WebP) | 4.7 kB desktop / 10.1 kB mobile @2× | — |
+
+The 956 502-byte source PNG never ships. Astro emits WebP at exactly the rendered size (77², 217², 253²) with a 2× variant via `srcset` — a **99.5 % reduction**, and intrinsic dimensions match rendered dimensions with no oversampling. Further image optimisation is not worthwhile: the largest variant is 4.8 kB. GSAP dominates the payload at 44 kB gzipped and is the only meaningful lever if the budget ever tightens.
 
 ---
 

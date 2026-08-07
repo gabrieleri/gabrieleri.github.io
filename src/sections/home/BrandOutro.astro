@@ -13,24 +13,33 @@
  * decomposed into its G, A and R — no vector source exists, and the brief
  * forbids reconstructing it.
  *
- * Heading is visually hidden: the mark carries the moment, but the section still
- * needs an accessible name and the document outline still needs the level.
+ * The visible wordmark doubles as the section heading, so the document outline
+ * keeps its level without a hidden duplicate of the same text.
  */
 import BrandMark from '../../components/BrandMark.astro';
 import { SITE } from '../../consts';
 ---
 
-<section class="outro" id="brand" aria-labelledby="brand-heading" data-section="brand">
-  <div class="container outro__inner">
-    <h2 id="brand-heading" class="visually-hidden">{SITE.name}</h2>
+{/*
+  Deliberately NOT `aria-labelledby`. A named <section> is exposed as a `region`
+  landmark, and this one would carry the same accessible name as the hero (whose
+  h1 is also the site name) — two identically-named regions, which is confusing
+  to navigate by landmark and which axe flags as `landmark-unique`. This is a
+  closing visual flourish, not a destination, so it is not a landmark at all.
 
+  The name is also announced exactly once. It previously appeared three times in
+  a row: a visually-hidden h2, the mark's alt text, and the visible wordmark.
+  The wordmark now carries the heading itself, and the mark is decorative.
+*/}
+<section class="outro" id="brand" data-section="brand">
+  <div class="container outro__inner">
     <span class="outro__rule" aria-hidden="true"></span>
 
     <div class="outro__mark" data-brand-outro-mark data-reveal>
-      <BrandMark size={112} surface="navy-deep" label={SITE.name} />
+      <BrandMark size={112} surface="navy-deep" label={null} />
     </div>
 
-    <p class="outro__wordmark" data-reveal>{SITE.name}</p>
+    <h2 class="outro__wordmark" data-reveal>{SITE.name}</h2>
 
     <span class="outro__rule" aria-hidden="true"></span>
   </div>
