@@ -1,0 +1,17 @@
+---
+/**
+ * SKIP LINK
+ * ───────────────────────────────────────────────────────────────────────────
+ * First focusable element in the document. Visually hidden until focused, at
+ * which point it slides into the top-left corner. Styling lives in base.css so
+ * the behaviour is guaranteed even before component styles resolve.
+ */
+interface Props {
+  /** Id of the main landmark, without the leading hash. */
+  target?: string;
+}
+
+const { target = 'main-content' } = Astro.props;
+---
+
+<a class="skip-link" href={`#${target}`}>Skip to content</a>

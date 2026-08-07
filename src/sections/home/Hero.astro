@@ -1,0 +1,189 @@
+---
+/**
+ * 01 — HERO / BRAND INTRODUCTION
+ * ───────────────────────────────────────────────────────────────────────────
+ * The single <h1> of the site. Everything else on the homepage sits beneath it.
+ *
+ * PHASE 1: static composition only. The cinematic entrance (monogram mask
+ * reveal, staggered line-by-line statement, scroll cue) belongs to
+ * `animations/modules/hero-intro.ts`, which does not exist yet. The markup here
+ * is already structured for it — each statement line is its own element so the
+ * sequence can address them individually without re-parsing text nodes.
+ */
+import BrandMark from '../../components/BrandMark.astro';
+import { SITE } from '../../consts';
+---
+
+<section class="hero" id="hero" aria-labelledby="hero-heading" data-full-bleed data-section="hero">
+  <div class="container hero__inner">
+    <div class="hero__mark" data-hero-mark>
+      <BrandMark size={96} surface="navy-deep" loading="eager" label={null} />
+    </div>
+
+    <p class="eyebrow hero__eyebrow" data-reveal>
+      <span class="eyebrow__index">01</span>
+      {SITE.role}
+    </p>
+
+    <h1 id="hero-heading" class="display-xl hero__heading">
+      <span class="hero__line" data-hero-line>Gabriele Antonio</span>
+      <span class="hero__line" data-hero-line>Ricucci</span>
+    </h1>
+
+    <p class="lead hero__statement" data-reveal="rise">
+      {SITE.tagline}
+    </p>
+
+    <div class="hero__actions" data-reveal-group>
+      <a class="hero__action hero__action--primary" href="#work" data-reveal>
+        Selected work
+      </a>
+      <a class="hero__action" href="#contact" data-reveal>Get in touch</a>
+    </div>
+  </div>
+
+  <a class="hero__scroll" href="#what-i-build" aria-label="Scroll to What I Build">
+    <span class="hero__scroll-label" aria-hidden="true">Scroll</span>
+    <span class="hero__scroll-line" aria-hidden="true"></span>
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-block-size: 100svh;
+    display: flex;
+    align-items: center;
+    padding-block: calc(var(--header-height) + var(--space-3xl)) var(--space-4xl);
+    overflow: hidden;
+  }
+
+  /*
+   * A very low-contrast radial lift behind the composition. This is the only
+   * gradient in the system and it is almost imperceptible by design — it exists
+   * to stop a large flat navy field reading as dead space on wide screens.
+   */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      ellipse 80% 60% at 50% 38%,
+      var(--palette-navy-soft) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .hero__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-md);
+  }
+
+  .hero__mark {
+    margin-block-end: var(--space-lg);
+  }
+
+  .hero__eyebrow {
+    color: var(--color-text-muted);
+  }
+
+  .hero__heading {
+    display: flex;
+    flex-direction: column;
+    margin-block: var(--space-2xs);
+  }
+
+  .hero__line {
+    display: block;
+  }
+
+  .hero__statement {
+    max-inline-size: var(--measure-narrow);
+    font-size: var(--text-lg);
+    color: var(--color-text);
+  }
+
+  /* ── Actions ────────────────────────────────────────────────────────────── */
+
+  .hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    margin-block-start: var(--space-lg);
+  }
+
+  .hero__action {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-block: var(--space-2xs);
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-muted);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+    transition:
+      color var(--duration-fast) var(--ease-out-quart),
+      border-color var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .hero__action:hover,
+  .hero__action:focus-visible {
+    color: var(--color-text-strong);
+    border-block-end-color: var(--color-accent);
+  }
+
+  .hero__action--primary {
+    color: var(--color-text);
+    border-block-end-color: var(--color-accent-quiet);
+  }
+
+  /* ── Scroll cue ─────────────────────────────────────────────────────────── */
+
+  .hero__scroll {
+    position: absolute;
+    inset-block-end: var(--space-lg);
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs);
+    color: var(--color-text-muted);
+  }
+
+  .hero__scroll-label {
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-widest);
+    text-transform: uppercase;
+  }
+
+  .hero__scroll-line {
+    inline-size: 1px;
+    block-size: var(--space-lg);
+    background: linear-gradient(to bottom, var(--color-accent), transparent);
+  }
+
+  /* The cue is redundant on touch devices, where scrolling is the default
+   * affordance, and it competes with the actions on short viewports. */
+  @media (max-width: 47.999rem), (max-height: 40rem) {
+    .hero__scroll {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .hero__inner {
+      gap: var(--space-lg);
+    }
+
+    .hero__statement {
+      font-size: var(--text-xl);
+    }
+  }
+</style>

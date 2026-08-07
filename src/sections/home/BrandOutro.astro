@@ -1,0 +1,70 @@
+---
+/**
+ * 10 — FINAL BRAND MOMENT
+ * ───────────────────────────────────────────────────────────────────────────
+ * The page closes by returning to the monogram it opened with.
+ *
+ * PHASE 2 HOOK: `animations/modules/brand-outro.ts` will drive the closing
+ * sequence — a mask/clip reveal of the mark as the section is scrubbed into
+ * view, with the surrounding rules drawing outward from it.
+ *
+ * Permitted treatments only: mask, clip, opacity, scale, translate applied to
+ * the `[data-brand-outro-mark]` wrapper. The monogram itself is never
+ * decomposed into its G, A and R — no vector source exists, and the brief
+ * forbids reconstructing it.
+ *
+ * Heading is visually hidden: the mark carries the moment, but the section still
+ * needs an accessible name and the document outline still needs the level.
+ */
+import BrandMark from '../../components/BrandMark.astro';
+import { SITE } from '../../consts';
+---
+
+<section class="outro" id="brand" aria-labelledby="brand-heading" data-section="brand">
+  <div class="container outro__inner">
+    <h2 id="brand-heading" class="visually-hidden">{SITE.name}</h2>
+
+    <span class="outro__rule" aria-hidden="true"></span>
+
+    <div class="outro__mark" data-brand-outro-mark data-reveal>
+      <BrandMark size={112} surface="navy-deep" label={SITE.name} />
+    </div>
+
+    <p class="outro__wordmark" data-reveal>{SITE.name}</p>
+
+    <span class="outro__rule" aria-hidden="true"></span>
+  </div>
+</section>
+
+<style>
+  .outro {
+    padding-block: var(--space-4xl);
+    background-color: var(--color-surface-sunken);
+  }
+
+  .outro__inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-xl);
+    text-align: center;
+  }
+
+  .outro__rule {
+    inline-size: min(100%, 22rem);
+    block-size: 1px;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-rule-strong),
+      transparent
+    );
+  }
+
+  .outro__wordmark {
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    letter-spacing: var(--tracking-wider);
+    color: var(--color-text-muted);
+  }
+</style>

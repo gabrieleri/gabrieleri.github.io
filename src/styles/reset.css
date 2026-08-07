@@ -1,0 +1,133 @@
+/**
+ * RESET
+ * ─────────────────────────────────────────────────────────────────────────────
+ * A modern, opinionated reset. Deliberately small: it normalises box sizing,
+ * strips inherited UA decoration we always override, and fixes the handful of
+ * cross-browser defects that actually matter. It does NOT set brand styling —
+ * that belongs to base.css and typography.css.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Remove default margins; every gap is deliberate and comes from a token. */
+* {
+  margin: 0;
+}
+
+html {
+  /* Prevent iOS text inflation on orientation change without disabling zoom. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  /* Anchor navigation should clear the fixed header. */
+  scroll-padding-top: calc(var(--header-height) + var(--space-lg));
+}
+
+body {
+  min-height: 100svh;
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Media defaults: block-level, never overflow their container, and never lose
+ * their intrinsic aspect ratio — the primary defence against layout shift. */
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+img,
+video {
+  /* Honour the width/height attributes so the browser can reserve space. */
+  height: auto;
+}
+
+/* Form elements do not inherit typography by default. */
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* Avoid text overflow on long unbroken strings (URLs, identifiers). */
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+li,
+dd,
+dt {
+  overflow-wrap: break-word;
+}
+
+/* Headings inherit; typography.css assigns the real scale. Resetting here stops
+ * UA sizes leaking in before the cascade settles. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: var(--leading-tight);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Lists used for navigation and layout carry no semantic bullet. Content lists
+ * opt back in via the `.prose` scope in typography.css. */
+ul,
+ol {
+  list-style: none;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Tables */
+table {
+  border-collapse: collapse;
+  border-spacing: 0;
+}
+
+/* `hidden` must win against display rules from layout utilities. */
+[hidden] {
+  display: none !important;
+}
+
+/* Root stacking context for the app shell. */
+#root,
+#__astro {
+  isolation: isolate;
+}

@@ -1,0 +1,41 @@
+---
+/**
+ * 404
+ * ───────────────────────────────────────────────────────────────────────────
+ * GitHub Pages serves `/404.html` automatically for unmatched paths, so this
+ * page needs no configuration beyond existing.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Page not found" noindex>
+  <section class="notfound" aria-labelledby="notfound-heading">
+    <div class="container">
+      <p class="eyebrow"><span class="eyebrow__index">404</span></p>
+      <h1 id="notfound-heading" class="display-lg">This page does not exist</h1>
+      <p class="lead">
+        The address may be mistyped, or the page may have moved.
+      </p>
+      <p class="notfound__action">
+        <a class="link" href="/">Return to the homepage</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .notfound {
+    min-block-size: 70svh;
+    display: flex;
+    align-items: center;
+    padding-block: var(--space-4xl);
+  }
+
+  .notfound h1 {
+    margin-block: var(--space-sm) var(--space-md);
+  }
+
+  .notfound__action {
+    margin-block-start: var(--space-xl);
+  }
+</style>

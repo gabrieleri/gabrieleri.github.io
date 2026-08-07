@@ -1,0 +1,365 @@
+---
+/**
+ * SITE HEADER
+ * ───────────────────────────────────────────────────────────────────────────
+ * Fixed masthead: monogram home link + primary navigation.
+ *
+ * PROGRESSIVE ENHANCEMENT
+ * The navigation list is plain markup that is fully usable with no JavaScript —
+ * on small screens it simply wraps beneath the monogram. The disclosure button
+ * is hidden by default and only revealed once `<html>` carries `.js`, at which
+ * point the list collapses into a toggled panel. Nothing is ever hidden from a
+ * user who lacks the script that would reveal it.
+ *
+ * Scroll behaviour (condense / retract) is owned by animations/modules/header.ts
+ * via two classes. If that module never runs, the header simply stays expanded.
+ */
+import BrandMark from './BrandMark.astro';
+import { NAV_LINKS, SITE } from '../consts';
+
+const currentPath = Astro.url.pathname;
+const isHome = currentPath === '/' || currentPath === '';
+---
+
+<header class="site-header" data-site-header>
+  <div class="site-header__inner">
+    <a
+      class="site-header__brand"
+      href="/"
+      aria-label={`${SITE.name} — home`}
+      aria-current={isHome ? 'page' : undefined}
+    >
+      <BrandMark size={34} surface="navy-deep" loading="eager" />
+      <span class="site-header__wordmark">
+        <span class="site-header__name">{SITE.name}</span>
+        <span class="site-header__role">{SITE.role}</span>
+      </span>
+    </a>
+
+    <button
+      class="site-header__toggle"
+      type="button"
+      aria-expanded="false"
+      aria-controls="primary-navigation"
+      data-nav-toggle
+      hidden
+    >
+      <span class="site-header__toggle-label">Menu</span>
+      <span class="site-header__toggle-icon" aria-hidden="true">
+        <span></span>
+        <span></span>
+      </span>
+    </button>
+
+    <nav id="primary-navigation" class="site-nav" aria-label="Primary" data-nav-panel>
+      <ul class="site-nav__list">
+        {
+          NAV_LINKS.map((link) => (
+            <li class="site-nav__item">
+              <a class="site-nav__link" href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  /**
+   * Mobile navigation disclosure.
+   *
+   * Kept in the component rather than in animations/ because it is interaction
+   * behaviour, not motion: it must run regardless of the reduced-motion setting
+   * and regardless of whether GSAP loaded.
+   */
+  const toggle = document.querySelector<HTMLButtonElement>('[data-nav-toggle]');
+  const panel = document.querySelector<HTMLElement>('[data-nav-panel]');
+  const header = document.querySelector<HTMLElement>('[data-site-header]');
+
+  if (toggle && panel && header) {
+    // The button is inert markup until we get here, so a no-JS user never sees
+    // a control that does nothing.
+    toggle.hidden = false;
+
+    const setOpen = (open: boolean): void => {
+      toggle.setAttribute('aria-expanded', String(open));
+      header.classList.toggle('is-nav-open', open);
+      // Prevent background scroll only while the panel covers the viewport.
+      document.documentElement.classList.toggle('has-open-nav', open);
+    };
+
+    const isOpen = (): boolean => toggle.getAttribute('aria-expanded') === 'true';
+
+    toggle.addEventListener('click', () => setOpen(!isOpen()));
+
+    // Escape closes and returns focus to the control that opened it.
+    document.addEventListener('keydown', (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    // Choosing a destination closes the panel.
+    panel.addEventListener('click', (event: MouseEvent) => {
+      if ((event.target as HTMLElement).closest('a')) setOpen(false);
+    });
+
+    // Returning to a desktop viewport must not leave the panel state stuck.
+    const desktop = window.matchMedia('(min-width: 48rem)');
+    desktop.addEventListener('change', (event) => {
+      if (event.matches) setOpen(false);
+    });
+  }
+</script>
+
+<style>
+  .site-header {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline: 0;
+    z-index: var(--z-header);
+    min-block-size: var(--header-height);
+    display: flex;
+    align-items: center;
+
+    transition:
+      transform var(--duration-base) var(--ease-out-expo),
+      background-color var(--duration-base) var(--ease-out-quart),
+      border-color var(--duration-base) var(--ease-out-quart);
+
+    border-block-end: var(--border-hairline) solid transparent;
+  }
+
+  /* Applied by animations/modules/header.ts past the scroll threshold. */
+  .site-header.is-scrolled {
+    background-color: color-mix(in srgb, var(--palette-navy-deep) 88%, transparent);
+    backdrop-filter: blur(12px) saturate(1.2);
+    border-block-end-color: var(--color-rule);
+  }
+
+  .site-header.is-hidden {
+    transform: translate3d(0, -100%, 0);
+  }
+
+  /* Never retract while the mobile panel is open. */
+  .site-header.is-nav-open {
+    transform: none;
+    background-color: var(--palette-navy-deep);
+  }
+
+  .site-header__inner {
+    inline-size: 100%;
+    max-inline-size: var(--layout-max);
+    margin-inline: auto;
+    padding-inline: var(--layout-gutter);
+    padding-block: var(--space-xs);
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    flex-wrap: wrap;
+  }
+
+  /* ── Brand ──────────────────────────────────────────────────────────────── */
+
+  .site-header__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    flex: none;
+  }
+
+  .site-header__wordmark {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .site-header__name {
+    font-family: var(--font-display);
+    font-size: var(--text-sm);
+    line-height: var(--leading-none);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text-strong);
+  }
+
+  .site-header__role {
+    font-size: var(--text-2xs);
+    line-height: var(--leading-none);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /*
+   * The role line needs roughly 345px of its own, plus the monogram, the
+   * disclosure button and the gutters — about 36rem of viewport in total.
+   * Below that it overflowed the header and was visibly clipped mid-word, so
+   * it is dropped entirely. The role is still stated in the hero and footer.
+   */
+  @media (max-width: 35.999rem) {
+    .site-header__role {
+      display: none;
+    }
+  }
+
+  /* ── Toggle ─────────────────────────────────────────────────────────────── */
+
+  .site-header__toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    padding: var(--space-2xs) var(--space-xs);
+    margin-inline-end: calc(var(--space-xs) * -1);
+
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wider);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+
+    /* Comfortable touch target without visually inflating the control. */
+    min-block-size: 44px;
+  }
+
+  .site-header__toggle-icon {
+    display: grid;
+    gap: 4px;
+    inline-size: 18px;
+  }
+
+  .site-header__toggle-icon > span {
+    display: block;
+    block-size: 1px;
+    background-color: var(--color-text);
+    transition: transform var(--duration-fast) var(--ease-out-expo);
+  }
+
+  .site-header.is-nav-open .site-header__toggle-icon > span:first-child {
+    transform: translateY(2.5px) rotate(45deg);
+  }
+
+  .site-header.is-nav-open .site-header__toggle-icon > span:last-child {
+    transform: translateY(-2.5px) rotate(-45deg);
+  }
+
+  /* ── Navigation ─────────────────────────────────────────────────────────── */
+
+  .site-nav__list {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+  }
+
+  .site-nav__link {
+    display: inline-block;
+    padding-block: var(--space-2xs);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-muted);
+    transition: color var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .site-nav__link:hover,
+  .site-nav__link:focus-visible {
+    color: var(--color-text-strong);
+  }
+
+  /*
+   * Below `md` the navigation becomes a disclosure panel — but ONLY when the
+   * script has run. `:global(html.js)` scopes this to the enhanced state, so a
+   * no-JS user keeps a plain wrapped list they can actually reach.
+   */
+  @media (max-width: 47.999rem) {
+    .site-nav__list {
+      flex-wrap: wrap;
+      gap: var(--space-sm) var(--space-md);
+      padding-block-end: var(--space-2xs);
+    }
+
+    /*
+     * The panel is revealed with a clip-path inset rather than the usual
+     * `grid-template-rows: 0fr -> 1fr` accordion.
+     *
+     * WHY NOT THE GRID TRICK: that technique relies on the flexible track
+     * resolving to the item's max-content contribution. Inside this
+     * absolutely-positioned container the available space is indefinite, so
+     * `1fr` resolves to the track's *base size* instead — which the child's
+     * `overflow: hidden` floors at zero. Measured in Chrome, the computed
+     * `grid-template-rows` stayed at 8px (the list's non-collapsible padding)
+     * in BOTH states, so the panel never opened at all.
+     *
+     * Percentage insets resolve against the panel's own border box, so this
+     * reveal tracks the real content height with no magic numbers, and
+     * clip-path is compositor-driven rather than layout-driven.
+     */
+    :global(html.js) .site-nav {
+      position: absolute;
+      inset-block-start: 100%;
+      inset-inline: 0;
+      background-color: var(--palette-navy-deep);
+      border-block-end: var(--border-hairline) solid var(--color-rule);
+
+      overflow: hidden;
+      clip-path: inset(0 0 100% 0);
+      /* Keeps collapsed links out of the tab order; flipped only once the
+       * reveal has finished, hence the delay rather than a duration. */
+      visibility: hidden;
+      transition:
+        clip-path var(--duration-base) var(--ease-out-expo),
+        visibility 0s linear var(--duration-base);
+    }
+
+    :global(html.js) .site-nav__list {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      padding-inline: var(--layout-gutter);
+    }
+
+    :global(html.js) .site-header.is-nav-open .site-nav {
+      clip-path: inset(0 0 0 0);
+      visibility: visible;
+      transition:
+        clip-path var(--duration-base) var(--ease-out-expo),
+        visibility 0s;
+    }
+
+    :global(html.js) .site-nav__item {
+      inline-size: 100%;
+      border-block-start: var(--border-hairline) solid var(--color-rule);
+    }
+
+    :global(html.js) .site-nav__link {
+      display: block;
+      inline-size: 100%;
+      padding-block: var(--space-sm);
+      font-size: var(--text-sm);
+    }
+
+    /*
+     * Focusability is governed by `visibility` on the panel itself (above);
+     * the list inherits it, so no separate rule is needed here.
+     *
+     * Under reduced motion the global reset collapses transition-duration but
+     * leaves delays intact, which would keep the closed panel visible — and so
+     * tabbable — for the length of the old delay. Zero it explicitly.
+     */
+    @media (prefers-reduced-motion: reduce) {
+      :global(html.js) .site-nav {
+        transition-delay: 0s;
+      }
+    }
+  }
+
+  /* The toggle only exists below `md`. */
+  @media (min-width: 48rem) {
+    .site-header__toggle {
+      display: none;
+    }
+  }
+</style>

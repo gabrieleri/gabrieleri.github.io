@@ -1,0 +1,47 @@
+---
+/**
+ * 05 — ABOUT
+ * ───────────────────────────────────────────────────────────────────────────
+ * CONTENT STATUS: the copy below is derived strictly from the positioning brief
+ * (Computer Engineering student, software developer, works across mobile,
+ * backend and web). Nothing about institution, location, year of study or
+ * personal history has been invented.
+ *
+ * TO COMPLETE: replace the two paragraphs with the owner's own words. The
+ * structure — lead, two paragraphs, portrait slot — is final; only the text and
+ * the optional portrait need supplying. No stock photography is referenced.
+ */
+import Section from '../../components/Section.astro';
+---
+
+<Section id="about" index="05" heading="About">
+  <p slot="lead" class="lead" data-reveal>
+    I am a Computer Engineering student and software developer.
+  </p>
+
+  <div class="about">
+    <div class="about__body prose" data-reveal-group>
+      <p data-reveal>
+        I work across mobile, backend and web, and I am most interested in the
+        seams between them — where an interface decision becomes a data model
+        decision, and where a data model decision becomes an operational one.
+      </p>
+      <p data-reveal>
+        Most of my current work goes into FantaYouPong, where I lead development
+        of two applications built on a shared backend.
+      </p>
+    </div>
+  </div>
+</Section>
+
+<style>
+  .about__body > p {
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+    color: var(--color-text-muted);
+  }
+
+  .about__body > p:first-child {
+    color: var(--color-text);
+  }
+</style>

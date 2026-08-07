@@ -1,0 +1,81 @@
+---
+/**
+ * SEO
+ * ───────────────────────────────────────────────────────────────────────────
+ * All document metadata. Rendered inside <head> by BaseLayout.
+ *
+ * Phase 1 note: no Open Graph *image* is emitted. A missing og:image is better
+ * than one that misrepresents the brand, and generating one would mean either
+ * inventing artwork or cropping the monogram — a framing change that needs the
+ * owner's sign-off. The meta tag is a single line to add once that asset exists.
+ */
+import { SITE } from '../consts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Set true on pages that should stay out of the index. */
+  noindex?: boolean;
+  /** Overrides the derived canonical URL. */
+  canonical?: string;
+  /** 'website' for the homepage, 'article' for case studies. */
+  ogType?: 'website' | 'article';
+}
+
+const {
+  title,
+  description = SITE.description,
+  noindex = false,
+  canonical,
+  ogType = 'website',
+} = Astro.props;
+
+// The homepage gets the bare brand name; every other page is suffixed.
+const pageTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.role}`;
+
+const canonicalUrl = canonical ?? new URL(Astro.url.pathname, Astro.site ?? SITE.origin).href;
+
+/**
+ * Person structured data. Only verifiable facts: name, role, the site itself and
+ * the GitHub profile. No employer, no education claims, no invented affiliations.
+ */
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.name,
+  url: SITE.origin,
+  jobTitle: SITE.role,
+  sameAs: ['https://github.com/gabrieleri'],
+};
+---
+
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalUrl} />
+
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+
+<!-- Open Graph -->
+<meta property="og:type" content={ogType} />
+<meta property="og:site_name" content={SITE.name} />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonicalUrl} />
+<meta property="og:locale" content={SITE.localeOg} />
+
+<!-- Twitter -->
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+
+<!-- Theme -->
+<meta name="theme-color" content="#0b1626" />
+<meta name="color-scheme" content="dark" />
+
+<link rel="sitemap" href="/sitemap-index.xml" />
+
+<script type="application/ld+json" set:html={JSON.stringify(personSchema)} is:inline />

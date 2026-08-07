@@ -1,0 +1,270 @@
+---
+/**
+ * /work/fantayoupong — CASE STUDY
+ * ───────────────────────────────────────────────────────────────────────────
+ * PHASE 1 SCOPE: the route, its document structure and its heading hierarchy.
+ * The narrative itself is not written yet.
+ *
+ * CONTENT POLICY — read before extending this file:
+ *   • Every technical claim here is verifiable from the project repositories.
+ *   • No metrics (users, matches, uptime, revenue) are stated, because none have
+ *     been supplied. Invented numbers on a case study are the fastest way to
+ *     lose a reader who knows the domain.
+ *   • No screenshots are referenced. When real captures exist, place them in
+ *     `src/assets/work/fantayoupong/` and render them through <Image> with
+ *     explicit dimensions so they reserve layout space.
+ *
+ * The section scaffold below follows the standard case-study arc. Each <section>
+ * is a landmark with its own heading, so the outline is already correct and
+ * filling in prose requires no structural change.
+ */
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../consts';
+
+const title = 'FantaYouPong';
+const description =
+  'Case study: FantaYouPong — a fantasy-sport platform of two Flutter applications on a shared Firebase backend, led by ' +
+  SITE.name +
+  '.';
+
+/**
+ * Case-study chapters. Kept as data so the in-page contents list and the
+ * sections themselves can never drift out of sync.
+ */
+const CHAPTERS = [
+  {
+    id: 'overview',
+    index: '01',
+    heading: 'Overview',
+    summary:
+      'What the platform is, who it serves, and the shape of the system: a management application and a user-facing application sharing one backend.',
+  },
+  {
+    id: 'role',
+    index: '02',
+    heading: 'Role and responsibilities',
+    summary:
+      'Lead Developer. Architecture, data modelling, security rules, release engineering and the testing discipline across both applications.',
+  },
+  {
+    id: 'architecture',
+    index: '03',
+    heading: 'Architecture',
+    summary:
+      'Flutter clients against Firebase: Cloud Firestore for data, Cloud Functions for server-side logic, Cloud Storage for media, with authorisation expressed as security rules.',
+  },
+  {
+    id: 'challenges',
+    index: '04',
+    heading: 'Engineering challenges',
+    summary:
+      'The problems worth writing about — where the data model and the interface constrained each other.',
+  },
+  {
+    id: 'outcome',
+    index: '05',
+    heading: 'Outcome',
+    summary: 'Where the platform stands and what comes next.',
+  },
+] as const;
+---
+
+<BaseLayout title={title} description={description} ogType="article">
+  <article class="case">
+    {/* ── Header ─────────────────────────────────────────────────────────── */}
+    <header class="case__header">
+      <div class="container">
+        <p class="case__back">
+          <a class="link" href="/#work">Selected work</a>
+        </p>
+
+        <p class="eyebrow case__eyebrow">Case study</p>
+
+        <h1 class="display-xl case__title">{title}</h1>
+
+        <p class="lead case__lead">
+          A fantasy-sport platform built as two Flutter applications on a shared
+          Firebase backend.
+        </p>
+
+        <dl class="case__facts">
+          <div class="case__fact">
+            <dt class="eyebrow">Role</dt>
+            <dd>Lead Developer</dd>
+          </div>
+          <div class="case__fact">
+            <dt class="eyebrow">Platform</dt>
+            <dd>Android, iOS</dd>
+          </div>
+          <div class="case__fact">
+            <dt class="eyebrow">Stack</dt>
+            <dd>Flutter, Dart, Firebase</dd>
+          </div>
+        </dl>
+      </div>
+    </header>
+
+    {/* ── Contents ───────────────────────────────────────────────────────── */}
+    <nav class="case__contents" aria-labelledby="contents-heading">
+      <div class="container">
+        <h2 id="contents-heading" class="eyebrow">Contents</h2>
+        <ol class="case__contents-list">
+          {
+            CHAPTERS.map((chapter) => (
+              <li>
+                <a class="case__contents-link" href={`#${chapter.id}`}>
+                  <span class="case__contents-index mono">{chapter.index}</span>
+                  <span>{chapter.heading}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </nav>
+
+    {/* ── Chapters ───────────────────────────────────────────────────────── */}
+    {
+      CHAPTERS.map((chapter) => (
+        <section
+          class="case__chapter"
+          id={chapter.id}
+          aria-labelledby={`${chapter.id}-heading`}
+          data-section={chapter.id}
+        >
+          <div class="container">
+            <div class="case__chapter-head" data-reveal-group>
+              <p class="eyebrow" data-reveal>
+                <span class="eyebrow__index">{chapter.index}</span>
+              </p>
+              <h2 id={`${chapter.id}-heading`} class="display-lg" data-reveal="rise">
+                {chapter.heading}
+              </h2>
+            </div>
+
+            <div class="case__chapter-body prose" data-reveal>
+              <p>{chapter.summary}</p>
+            </div>
+          </div>
+        </section>
+      ))
+    }
+
+    {/* ── Footer nav ─────────────────────────────────────────────────────── */}
+    <footer class="case__footer">
+      <div class="container">
+        <hr class="rule" />
+        <p class="case__footer-link">
+          <a class="link" href="/#contact">Get in touch about this project</a>
+        </p>
+      </div>
+    </footer>
+  </article>
+</BaseLayout>
+
+<style>
+  .case__header {
+    padding-block: calc(var(--header-height) + var(--space-3xl)) var(--space-2xl);
+  }
+
+  .case__back {
+    font-size: var(--text-sm);
+  }
+
+  .case__eyebrow {
+    margin-block-start: var(--space-2xl);
+  }
+
+  .case__title {
+    margin-block: var(--space-sm) var(--space-md);
+  }
+
+  .case__lead {
+    max-inline-size: var(--measure-narrow);
+  }
+
+  /* ── Facts ────────────────────────────────────────────────────────────── */
+
+  .case__facts {
+    margin-block-start: var(--space-2xl);
+    padding-block-start: var(--space-lg);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+    display: grid;
+    gap: var(--space-lg);
+  }
+
+  .case__fact dd {
+    margin-block-start: var(--space-2xs);
+    font-size: var(--text-sm);
+    color: var(--color-text);
+  }
+
+  @media (min-width: 40rem) {
+    .case__facts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  /* ── Contents ─────────────────────────────────────────────────────────── */
+
+  .case__contents {
+    padding-block: var(--space-2xl);
+    background-color: var(--color-surface-alt);
+  }
+
+  .case__contents-list {
+    margin-block-start: var(--space-md);
+    display: grid;
+    gap: var(--space-2xs);
+    counter-reset: none;
+  }
+
+  .case__contents-link {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+    padding-block: var(--space-2xs);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    transition: color var(--duration-fast) var(--ease-out-quart);
+  }
+
+  .case__contents-link:hover,
+  .case__contents-link:focus-visible {
+    color: var(--color-text-strong);
+  }
+
+  .case__contents-index {
+    color: var(--color-accent);
+    font-size: var(--text-2xs);
+  }
+
+  /* ── Chapters ─────────────────────────────────────────────────────────── */
+
+  .case__chapter {
+    padding-block: var(--space-section-tight);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .case__chapter-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+  }
+
+  .case__chapter-body {
+    margin-block-start: var(--space-lg);
+    color: var(--color-text-muted);
+  }
+
+  /* ── Footer ───────────────────────────────────────────────────────────── */
+
+  .case__footer {
+    padding-block: var(--space-2xl) var(--space-3xl);
+  }
+
+  .case__footer-link {
+    margin-block-start: var(--space-xl);
+    font-size: var(--text-sm);
+  }
+</style>

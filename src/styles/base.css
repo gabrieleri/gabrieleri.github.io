@@ -1,0 +1,201 @@
+/**
+ * BASE
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Global surface styling, focus management, and the HTML-first motion contract.
+ */
+
+html {
+  background-color: var(--color-surface);
+  color-scheme: dark;
+}
+
+body {
+  background-color: var(--color-surface);
+  /* Belt and braces against horizontal overflow from any pinned/translated
+   * sequence added later. Never use `overflow: hidden` here — it breaks
+   * position: sticky and scroll-driven animation in some engines. */
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--color-selection-bg);
+  color: var(--color-selection-text);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * FOCUS
+ * A single, always-visible focus treatment. The double ring guarantees contrast
+ * against both navy and gold surfaces. Never set `outline: none` anywhere.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* Only suppress the ring for pointer users who did not navigate by keyboard —
+ * :focus-visible already does this; this rule just removes the legacy UA ring. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * SKIP LINK
+ * Present in the DOM at all times, visually hidden until focused.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-sm);
+  inset-inline-start: var(--space-sm);
+  z-index: var(--z-skip-link);
+  padding: var(--space-xs) var(--space-md);
+  background-color: var(--color-accent);
+  color: var(--color-focus-contrast);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-wide);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lifted);
+
+  /* Moved off-screen rather than display:none so it stays focusable. */
+  transform: translateY(calc(-100% - var(--space-lg)));
+  transition: transform var(--duration-fast) var(--ease-out-expo);
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline-color: var(--color-text-strong);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * VISUALLY HIDDEN
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.visually-hidden:not(:focus):not(:active) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * THE MOTION CONTRACT
+ *
+ * This is the most important block in the stylesheet. Read before adding any
+ * animation.
+ *
+ * Rule: **content is fully visible by default.** An element marked
+ * `[data-reveal]` renders at its final opacity and position in plain CSS. It is
+ * only hidden when BOTH of the following are true:
+ *
+ *   1. `<html>` carries `.js`, stamped by an inline <head> script that runs
+ *      before first paint (see BaseLayout.astro), and
+ *   2. the user has not requested reduced motion.
+ *
+ * `.js` is the project's single "JavaScript is available" flag. It also gates the
+ * mobile navigation disclosure in Header.astro, for the same reason: never show a
+ * collapsed state that only script can expand.
+ *
+ * Consequences, all intentional:
+ *   • No JavaScript        → everything is readable. Nothing to un-hide.
+ *   • JS fails to load     → same.
+ *   • GSAP chunk 404s      → same.
+ *   • prefers-reduced-motion → same, with no layout jump.
+ *   • JS present + motion OK → elements start hidden with no flash of content,
+ *                              because the class is applied pre-paint.
+ *
+ * Never invert this by hiding elements unconditionally and revealing them in JS.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.js [data-reveal] {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.js [data-reveal='rise'] {
+  transform: translate3d(0, var(--motion-rise), 0);
+}
+
+.js [data-reveal='rise-lg'] {
+  transform: translate3d(0, var(--motion-rise-lg), 0);
+}
+
+/* Once an animation module has taken ownership of an element it sets this
+ * attribute, which drops the `will-change` hint to release compositor memory. */
+.js [data-reveal][data-reveal-done] {
+  will-change: auto;
+}
+
+/* Locks background scroll while the mobile navigation panel is open. */
+.has-open-nav {
+  overflow: hidden;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * REDUCED MOTION
+ *
+ * Two layers of defence:
+ *   • CSS here neutralises transitions/animations declared anywhere.
+ *   • JS side, gsap.matchMedia() only builds timelines under
+ *     `(prefers-reduced-motion: no-preference)` — see animations/core/context.ts.
+ *
+ * We reduce motion rather than remove all feedback: opacity changes and colour
+ * transitions are vestibular-safe and are kept short rather than killed, so the
+ * interface still confirms interaction.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Undo the reveal from-state entirely. */
+  .js [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Colour and opacity feedback is retained, just made near-instant above.
+   * Anything that translates or scales is fully disabled. */
+  html {
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * PRINT
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@media print {
+  .js [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .site-header,
+  .site-footer__meta,
+  .skip-link {
+    display: none;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+}

@@ -1,0 +1,98 @@
+---
+/**
+ * SITE FOOTER
+ * ───────────────────────────────────────────────────────────────────────────
+ * Closing utility band. The *brand* moment (section 10) is a homepage section,
+ * not the footer — this is deliberately quiet so it does not compete with it.
+ */
+import { CONTACT, SITE } from '../consts';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <hr class="rule" />
+
+    <div class="site-footer__inner">
+      <div class="site-footer__identity">
+        <p class="site-footer__name">{SITE.name}</p>
+        <p class="site-footer__tagline">{SITE.tagline}</p>
+      </div>
+
+      <nav class="site-footer__links" aria-label="Footer">
+        <ul class="site-footer__list">
+          <li>
+            <a class="link" href={`mailto:${CONTACT.email}`}>Email</a>
+          </li>
+          <li>
+            <a class="link" href={CONTACT.github} rel="me noopener noreferrer" target="_blank">
+              GitHub
+              <span class="visually-hidden">(opens in a new tab)</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+
+    <p class="site-footer__meta">
+      <span>&copy; {year} {SITE.name}</span>
+      <span class="site-footer__sep" aria-hidden="true">·</span>
+      <span>Built with Astro, TypeScript and GSAP</span>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--space-2xl) var(--space-xl);
+    background-color: var(--color-surface);
+  }
+
+  .site-footer__inner {
+    margin-block-start: var(--space-xl);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-lg);
+  }
+
+  .site-footer__name {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    color: var(--color-text-strong);
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .site-footer__tagline {
+    margin-block-start: var(--space-2xs);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+    max-inline-size: var(--measure-narrow);
+  }
+
+  .site-footer__list {
+    display: flex;
+    gap: var(--space-lg);
+  }
+
+  .site-footer__list a {
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-wide);
+  }
+
+  .site-footer__meta {
+    margin-block-start: var(--space-2xl);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    color: var(--color-text-muted);
+  }
+
+  .site-footer__sep {
+    color: var(--color-accent-quiet);
+  }
+</style>

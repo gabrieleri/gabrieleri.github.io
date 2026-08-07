@@ -1,0 +1,65 @@
+/**
+ * UTILITIES
+ * ─────────────────────────────────────────────────────────────────────────────
+ * A deliberately tiny set of layout primitives. This is not a utility framework:
+ * component-specific styling belongs in the component's own <style> block, which
+ * Astro scopes automatically. These exist only for patterns repeated across many
+ * unrelated components.
+ */
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * CONTAINERS
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.container {
+  inline-size: 100%;
+  max-inline-size: var(--layout-content);
+  margin-inline: auto;
+  padding-inline: var(--layout-gutter);
+}
+
+.container--wide {
+  max-inline-size: var(--layout-max);
+}
+
+.container--narrow {
+  max-inline-size: var(--layout-narrow);
+}
+
+/* Full-bleed escape hatch for an element inside a container. */
+.container--bleed {
+  inline-size: 100vw;
+  max-inline-size: 100vw;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: 0;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * STACK — vertical rhythm via the owl selector.
+ * Set `--stack-gap` on the container to tune.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-gap, var(--space-md));
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * RULE — the hairline divider used to separate editorial blocks.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.rule {
+  inline-size: 100%;
+  block-size: var(--border-hairline);
+  border: 0;
+  background-color: var(--color-rule);
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * FLOW — margin-based sibling spacing, for author-controlled content.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+.flow > * + * {
+  margin-block-start: var(--flow-gap, var(--space-md));
+}

@@ -1,0 +1,35 @@
+---
+/**
+ * HOMEPAGE
+ * ───────────────────────────────────────────────────────────────────────────
+ * Composes the ten sections in order. This file contains no styling and no
+ * animation logic by design — sections own their presentation, and
+ * `animations/` owns motion. Keeping this file a manifest makes the site's
+ * narrative order legible at a glance.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+import Hero from '../sections/home/Hero.astro';
+import WhatIBuild from '../sections/home/WhatIBuild.astro';
+import SelectedWork from '../sections/home/SelectedWork.astro';
+import FypShowcase from '../sections/home/FypShowcase.astro';
+import About from '../sections/home/About.astro';
+import Experience from '../sections/home/Experience.astro';
+import Technologies from '../sections/home/Technologies.astro';
+import Github from '../sections/home/Github.astro';
+import Contact from '../sections/home/Contact.astro';
+import BrandOutro from '../sections/home/BrandOutro.astro';
+---
+
+<BaseLayout>
+  <Hero />
+  <WhatIBuild />
+  <SelectedWork />
+  <FypShowcase />
+  <About />
+  <Experience />
+  <Technologies />
+  <Github />
+  <Contact />
+  <BrandOutro />
+</BaseLayout>

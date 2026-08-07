@@ -1,0 +1,93 @@
+---
+/**
+ * BASE LAYOUT
+ * ───────────────────────────────────────────────────────────────────────────
+ * The document shell. Every page renders through this.
+ *
+ * Responsibilities, in order:
+ *   1. document metadata (delegated to SEO)
+ *   2. the pre-paint `.js` flag that arms the motion contract
+ *   3. landmark structure: skip link → header → main → footer
+ *   4. loading the animation entry point
+ */
+import '../styles/global.css';
+
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import SEO from '../components/SEO.astro';
+import SkipLink from '../components/SkipLink.astro';
+import { SITE } from '../consts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  ogType?: 'website' | 'article';
+  /** Applied to <main>, for page-level layout hooks. */
+  mainClass?: string;
+}
+
+const { title, description, noindex, ogType, mainClass } = Astro.props;
+---
+
+<!doctype html>
+<html lang={SITE.locale}>
+  <head>
+    <SEO title={title} description={description} noindex={noindex} ogType={ogType} />
+
+    {/*
+      Icons are derived from the supplied monogram by cropping away its baked
+      padding — the same masking operation BrandMark performs in CSS, baked into
+      a raster. The artwork itself is not redrawn or re-proportioned. See README,
+      "Brand asset handling".
+    */}
+    <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    {/*
+      The `.js` flag must be set BEFORE first paint, otherwise elements would
+      render visible and then be hidden by the reveal from-state — a flash of
+      content on every load.
+
+      This is the one inline script in the project. It is `is:inline` so Astro
+      leaves it in the head verbatim rather than bundling and deferring it.
+      Keep it to this single statement.
+    */}
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+
+    {/* Bundled, deferred by default. Failure here degrades to the static page. */}
+    <script>
+      import '../animations/index';
+    </script>
+  </head>
+
+  <body>
+    <SkipLink target="main-content" />
+    <Header />
+
+    <main id="main-content" class={mainClass} tabindex="-1">
+      <slot />
+    </main>
+
+    <Footer />
+  </body>
+</html>
+
+<style is:global>
+  /*
+   * `main` is programmatically focusable so the skip link can move focus into
+   * it, but it must never show a focus ring from that programmatic move.
+   */
+  main:focus {
+    outline: none;
+  }
+
+  /* Offset the fixed header. Sections that intentionally start under the header
+   * (the hero) opt out with their own padding. */
+  main > :first-child:not([data-full-bleed]) {
+    padding-block-start: var(--header-height);
+  }
+</style>

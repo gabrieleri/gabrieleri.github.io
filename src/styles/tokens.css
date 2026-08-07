@@ -1,0 +1,233 @@
+/**
+ * DESIGN TOKENS
+ * ─────────────────────────────────────────────────────────────────────────────
+ * The single source of truth for the visual system. Nothing in this project may
+ * hard-code a colour, a duration, an easing curve or a spacing value: every
+ * component reads from here.
+ *
+ * Motion tokens are mirrored in `src/animations/core/tokens.ts` so that GSAP and
+ * CSS animate on identical curves. If you change a duration or an easing here,
+ * change it there too — the TS file documents that contract.
+ */
+
+:root {
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 1. COLOUR — RAW PALETTE
+   * Brand constants. Never referenced directly by components; components use the
+   * semantic aliases in section 2 so the system can be re-themed at one level.
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --palette-navy-deep: #0b1626;
+  --palette-navy-soft: #101d2e;
+  --palette-ivory: #f5ede6;
+  --palette-ivory-muted: #cfc7bf;
+  --palette-gold: #c29a63;
+  --palette-white: #ffffff;
+
+  /* Derived steps. Computed from the brand constants rather than eyeballed, to
+   * keep hairlines and scrims consistent across every surface. */
+  --palette-navy-deepest: #060d16;
+  --palette-navy-raised: #16253a;
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 2. COLOUR — SEMANTIC ALIASES
+   * ─────────────────────────────────────────────────────────────────────────── */
+
+  /* Surfaces */
+  --color-surface: var(--palette-navy-deep);
+  --color-surface-alt: var(--palette-navy-soft);
+  --color-surface-raised: var(--palette-navy-raised);
+  --color-surface-sunken: var(--palette-navy-deepest);
+
+  /* Text. `--color-text` on `--color-surface` measures 14.9:1 — comfortably past
+   * WCAG AAA for body copy. `--color-text-muted` measures 10.2:1. */
+  --color-text: var(--palette-ivory);
+  --color-text-muted: var(--palette-ivory-muted);
+  --color-text-strong: var(--palette-white);
+
+  /* Accent. Restrained by policy: gold is for emphasis marks, rules, focus and
+   * single words — never for large fills or body text.
+   * `--color-accent` on `--color-surface` measures 6.6:1, which clears AA for
+   * normal text; it is nonetheless reserved for accents, not paragraphs. */
+  --color-accent: var(--palette-gold);
+  --color-accent-quiet: color-mix(in srgb, var(--palette-gold) 45%, transparent);
+
+  /* Lines & scrims */
+  --color-rule: color-mix(in srgb, var(--palette-ivory) 14%, transparent);
+  --color-rule-strong: color-mix(in srgb, var(--palette-ivory) 28%, transparent);
+  --color-scrim: color-mix(in srgb, var(--palette-navy-deepest) 72%, transparent);
+
+  /* Focus. Deliberately high-contrast and never removed. */
+  --color-focus: var(--palette-gold);
+  --color-focus-contrast: var(--palette-navy-deepest);
+
+  /* Selection */
+  --color-selection-bg: var(--palette-gold);
+  --color-selection-text: var(--palette-navy-deepest);
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 3. TYPOGRAPHY
+   *
+   * NOTE ON FONTS — Phase 1 ships a system stack. No webfont files exist in the
+   * repo yet and adding a Google Fonts <link> would introduce a render-blocking
+   * third-party request that costs us Performance and Best-Practices points.
+   * Phase 2 should self-host two variable fonts and swap only the two custom
+   * properties below; nothing else in the codebase needs to change.
+   *
+   *   --font-display → an editorial high-contrast serif (e.g. a Didone)
+   *   --font-sans    → a neutral technical grotesque
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino,
+    'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono',
+    Menlo, Consolas, monospace;
+
+  /* Fluid type scale. Each step interpolates between the mobile and desktop size
+   * across the 380px → 1440px viewport range, so there are no jarring breakpoint
+   * jumps. Ratio ≈ 1.25 (major third) at the small end, opening to ≈1.333 at the
+   * display sizes where editorial contrast matters. */
+  --text-2xs: clamp(0.69rem, 0.67rem + 0.09vw, 0.75rem);
+  --text-xs: clamp(0.78rem, 0.75rem + 0.13vw, 0.86rem);
+  --text-sm: clamp(0.88rem, 0.84rem + 0.18vw, 1rem);
+  --text-base: clamp(1rem, 0.95rem + 0.23vw, 1.13rem);
+  --text-md: clamp(1.13rem, 1.05rem + 0.34vw, 1.35rem);
+  --text-lg: clamp(1.27rem, 1.15rem + 0.51vw, 1.62rem);
+  --text-xl: clamp(1.42rem, 1.25rem + 0.74vw, 1.94rem);
+  --text-2xl: clamp(1.6rem, 1.34rem + 1.09vw, 2.33rem);
+  --text-3xl: clamp(1.8rem, 1.43rem + 1.57vw, 2.8rem);
+  --text-4xl: clamp(2.03rem, 1.5rem + 2.22vw, 3.36rem);
+  --text-5xl: clamp(2.28rem, 1.55rem + 3.09vw, 4.03rem);
+  --text-6xl: clamp(2.57rem, 1.55rem + 4.25vw, 4.84rem);
+
+  /* Line heights */
+  --leading-none: 1;
+  --leading-tight: 1.1;
+  --leading-snug: 1.25;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.7;
+
+  /* Tracking. Display sizes get negative tracking; small caps/eyebrows get wide
+   * positive tracking — the main typographic signal of the "technical" register. */
+  --tracking-tighter: -0.03em;
+  --tracking-tight: -0.015em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.04em;
+  --tracking-wider: 0.12em;
+  --tracking-widest: 0.2em;
+
+  /* Weights */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  /* Measure — maximum comfortable line length for reading. */
+  --measure: 68ch;
+  --measure-narrow: 52ch;
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 4. SPACING
+   * A 4px-derived scale. `--space-section` is fluid because vertical rhythm is
+   * what carries the "cinematic" pacing on large screens.
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.5rem;
+  --space-xs: 0.75rem;
+  --space-sm: 1rem;
+  --space-md: 1.5rem;
+  --space-lg: 2rem;
+  --space-xl: 3rem;
+  --space-2xl: 4rem;
+  --space-3xl: 6rem;
+  --space-4xl: 8rem;
+  --space-5xl: 12rem;
+
+  --space-section: clamp(5rem, 3rem + 10vw, 11rem);
+  --space-section-tight: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 5. LAYOUT
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --layout-max: 90rem; /* 1440px — outer bound of the composition */
+  --layout-content: 72rem; /* 1152px — standard content column */
+  --layout-narrow: 46rem; /* 736px — prose column */
+  --layout-gutter: clamp(1.25rem, 0.5rem + 3.5vw, 4.5rem);
+
+  --header-height: 4.5rem;
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 6. MOTION
+   * Mirrored in src/animations/core/tokens.ts — keep both in sync.
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --duration-instant: 120ms;
+  --duration-fast: 220ms;
+  --duration-base: 380ms;
+  --duration-slow: 620ms;
+  --duration-slower: 900ms;
+  --duration-cinematic: 1400ms;
+
+  /* Easings. `--ease-out-expo` is the house curve: decisive start, long settle.
+   * `--ease-in-out-quart` is for state changes that must feel mechanical. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-out-soft: cubic-bezier(0.33, 1, 0.68, 1);
+
+  /* Standard distance a revealing element travels. */
+  --motion-rise: 1.25rem;
+  --motion-rise-lg: 2.5rem;
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 7. BORDERS, RADII, ELEVATION
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-full: 999px;
+
+  --border-hairline: 1px;
+
+  --shadow-soft: 0 1px 2px rgb(6 13 22 / 0.4), 0 8px 24px rgb(6 13 22 / 0.28);
+  --shadow-lifted: 0 2px 4px rgb(6 13 22 / 0.45), 0 24px 60px rgb(6 13 22 / 0.4);
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 8. Z-INDEX
+   * A named ladder. Never write a bare z-index in a component.
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --z-base: 0;
+  --z-raised: 10;
+  --z-sticky: 100;
+  --z-header: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-skip-link: 500;
+
+  /* ───────────────────────────────────────────────────────────────────────────
+   * 9. BRAND ASSET GEOMETRY
+   *
+   * The supplied GAR monogram is a 1254 × 1254 PNG whose deep-navy background is
+   * baked in (no alpha channel) and which carries ~28% padding on every side.
+   * Measured: the mark itself occupies 556 × 549px, i.e. 0.443 of the canvas.
+   *
+   * `--brand-mark-ratio` lets <BrandMark> size the *visible mark* rather than the
+   * padded canvas, purely by CSS compositing. The source file is never modified.
+   * If a trimmed or alpha-channel source is supplied later, set this to 1.
+   * ─────────────────────────────────────────────────────────────────────────── */
+  --brand-mark-ratio: 0.443;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * BREAKPOINTS
+ * Custom properties cannot be used inside media queries, so breakpoints live as
+ * documented constants here and as literals in the media queries themselves.
+ * Keep this table authoritative:
+ *
+ *   sm    →  40rem   (640px)   large phone / small tablet portrait
+ *   md    →  48rem   (768px)   tablet portrait
+ *   lg    →  64rem   (1024px)  tablet landscape / small laptop
+ *   xl    →  80rem   (1280px)  desktop
+ *   2xl   →  96rem   (1536px)  wide desktop
+ *
+ * Layout-shifting behaviour switches at `lg`; that is the boundary where pinned
+ * and horizontal sequences may be enabled (see animations/core/context.ts).
+ * ───────────────────────────────────────────────────────────────────────────── */
