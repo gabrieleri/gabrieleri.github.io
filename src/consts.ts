@@ -64,6 +64,50 @@ export const HERO_LINKS = [
 ] as const;
 
 /**
+ * 02 — WHAT I BUILD.
+ *
+ * The hero's claim, taken apart and put back together. `lead` is the invariant:
+ * it is the same two words in every state, which is what lets the section read as
+ * the hero's sentence continuing rather than as a new heading. Only `object`
+ * changes.
+ *
+ * The last state deliberately carries no index. The numbered entries are the
+ * parts; the unnumbered one is the whole, and giving it an `04` would flatten the
+ * distinction the sequence exists to draw.
+ */
+export const BUILD_LEAD = 'I build';
+
+export const BUILD_STATES = [
+  { id: 'mobile', object: 'mobile experiences.', index: '01', tech: 'Flutter · Dart' },
+  {
+    id: 'backend',
+    object: 'backend systems.',
+    index: '02',
+    tech: 'Firebase · Firestore · Cloud Functions',
+  },
+  { id: 'web', object: 'web experiences.', index: '03', tech: 'Web · APIs · Infrastructure' },
+  { id: 'products', object: 'digital products.', index: null, tech: null },
+] as const;
+
+/** Authored line breaks, as in `HERO.headline` — not a wrapping hint. */
+export const BUILD_PAYOFF = ['From interface', 'to infrastructure.'] as const;
+
+/**
+ * The first entry in the work index. Phase 2B introduces the project in text
+ * only; the showcase itself is a later phase, so nothing here implies imagery.
+ */
+export const FEATURED_PROJECT = {
+  index: '01',
+  name: 'FantaYouPong',
+  summary: 'A fantasy sports platform for Italian table tennis.',
+  meta: [
+    { label: 'Role', value: 'Lead Developer' },
+    { label: 'Focus', value: 'Mobile · Backend · Product' },
+    { label: 'Status', value: 'In development' },
+  ],
+} as const;
+
+/**
  * Primary navigation. `href` values are same-page fragments on the homepage;
  * `Header` resolves them against the site root so they also work from /work/*.
  */

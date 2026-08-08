@@ -2,88 +2,309 @@
 /**
  * 02 — WHAT I BUILD
  * ───────────────────────────────────────────────────────────────────────────
- * Expands the positioning statement into its three disciplines. Structured as a
- * definition-style list so the relationship between each discipline and its
- * description is explicit to assistive technology.
+ * The hero's claim taken apart and put back together: `digital products.` is
+ * decomposed into mobile, backend and web, then reassembled. The section exists
+ * to answer the question the hero raises — *what does "digital products" mean?*
  *
- * PHASE 2 HOOK: `animations/modules/what-i-build.ts` will draw the connecting
- * rule between the three columns as they enter. `[data-discipline]` is the
- * addressing hook; the rule element already exists in the markup.
+ * ONE DOM, TWO PRESENTATIONS
+ *
+ * The markup below is the readable one: a numbered list of complete sentences,
+ * in normal document flow, with nothing hidden. That is what a visitor gets with
+ * JavaScript off, with reduced motion on, on a phone, and on a tablet.
+ *
+ * On a desktop viewport with a fine pointer and motion enabled,
+ * `animations/modules/what-i-build.ts` sets `data-build-story-enhanced` on this
+ * section, and the CSS at the bottom of this file collapses the same list into a
+ * single sticky frame whose object line swaps as you scroll.
+ *
+ * WHY THE ENHANCED STATE IS NOT GATED ON `.js`
+ *
+ * `.js` is stamped pre-paint by an inline script; it means "scripting is
+ * available", not "the animation module ran". Gating the stacked presentation on
+ * `.js` would leave four sentences piled on top of each other if the GSAP bundle
+ * failed to load or the module threw. The attribute is written by the module
+ * itself, at the end of a successful setup, and removed on teardown or failure —
+ * so the unreadable state cannot outlive the code that manages it.
+ *
+ * WHY THE HERO'S <h1> IS NOT REUSED
+ *
+ * The hero owns the page's only <h1>, and it says `I build digital products.`
+ * permanently. Mutating it mid-scroll would make the document outline depend on
+ * scroll position. The continuity is built instead from matched typography,
+ * matched geometry and timing: the module measures where the hero's headline sits
+ * and places this section's frame at the same place. See `--build-shift`.
+ *
+ * THE INVARIANT
+ *
+ * `I build` is the same two words in every state. In flow it is repeated inside
+ * each sentence, because each list item has to stand on its own. In the sticky
+ * frame the repetition is redundant, so the per-item copy is taken out of the
+ * layout and one stable `[data-build-anchor]` carries it instead — which is why
+ * that element is `aria-hidden`: the list items remain the real sentences.
  */
-import Section from '../../components/Section.astro';
-
-const DISCIPLINES = [
-  {
-    id: 'mobile',
-    title: 'Mobile',
-    body: 'Cross-platform applications built to feel native on both Android and iOS, from interface architecture through to release and signing.',
-  },
-  {
-    id: 'backend',
-    title: 'Backend',
-    body: 'Data models, security rules, serverless functions and the operational tooling that keeps a running product observable and correct.',
-  },
-  {
-    id: 'web',
-    title: 'Web',
-    body: 'Interfaces engineered for performance and accessibility first, then layered with motion that explains rather than decorates.',
-  },
-] as const;
+import { BUILD_LEAD, BUILD_PAYOFF, BUILD_STATES } from '../../consts';
 ---
 
-<Section id="what-i-build" index="02" heading="What I build" surface="alt">
-  <p slot="lead" class="lead" data-reveal>
-    Three disciplines, treated as one system. Most of what I work on needs all
-    three to hold together at once.
-  </p>
+<section
+  class="build"
+  id="what-i-build"
+  aria-labelledby="what-i-build-heading"
+  data-section="what-i-build"
+  data-build-story
+>
+  <div class="build__track" data-build-track>
+    <div class="build__stage" data-build-stage>
+      <div class="container build__inner" data-build-inner>
+        {/* One h2, visible, small. Level is fixed by the outline; size is a
+            separate decision — see the note in Section.astro. */}
+        <h2 id="what-i-build-heading" class="eyebrow build__eyebrow">
+          <span class="eyebrow__index" aria-hidden="true">02</span>
+          What I build
+        </h2>
 
-  <ul class="disciplines" data-reveal-group>
-    {
-      DISCIPLINES.map((discipline) => (
-        <li class="discipline" data-discipline={discipline.id} data-reveal="rise">
-          <h3 class="discipline__title display-sm">{discipline.title}</h3>
-          <span class="discipline__rule" aria-hidden="true" />
-          <p class="discipline__body">{discipline.body}</p>
-        </li>
-      ))
-    }
-  </ul>
-</Section>
+        <div class="build__stack">
+          <p class="build__anchor display-xl" aria-hidden="true" data-build-anchor>{BUILD_LEAD}</p>
+
+          <ol class="build__states" data-build-states>
+            {
+              BUILD_STATES.map((state) => (
+                <li class="build__state" data-build-state={state.id}>
+                  <p class="build__statement display-xl">
+                    <span class="build__lead">{BUILD_LEAD} </span>
+                    {/*
+                      The mask is permanent, not a from-state: it has to clip
+                      correctly for a line that wraps at 320px just as much as for
+                      the sliding line at 1440px. Mirrors `.hero__line`.
+                    */}
+                    <span class="build__mask">
+                      <span class="build__object" data-build-object>
+                        {state.object}
+                      </span>
+                    </span>
+                  </p>
+
+                  {state.index && (
+                    <p class="build__meta" data-build-meta>
+                      <span class="build__meta-index">{state.index}</span>
+                      <span class="build__meta-tech">{state.tech}</span>
+                    </p>
+                  )}
+                </li>
+              ))
+            }
+          </ol>
+
+          <p class="build__payoff display-xl" data-build-payoff>
+            {BUILD_PAYOFF.map((line, index) => (
+              <span class="build__payoff-line">
+                {index < BUILD_PAYOFF.length - 1 ? `${line} ` : line}
+              </span>
+            ))}
+          </p>
+        </div>
+
+        {/*
+          The one structural motif. In flow it is a static hairline closing the
+          section; in the sticky frame the module scales it from 0 to 1 across the
+          sequence, so it doubles as the only wayfinding inside a frame that does
+          not scroll. Decorative, hence aria-hidden.
+        */}
+        <span class="build__rule" aria-hidden="true" data-build-rule></span>
+      </div>
+    </div>
+  </div>
+</section>
 
 <style>
-  .disciplines {
-    display: grid;
-    gap: var(--space-2xl);
+  /* ── Flow presentation ────────────────────────────────────────────────────
+   *
+   * The default, and the only one that exists without JavaScript. Everything
+   * below this block is additive and scoped to [data-build-story-enhanced].
+   */
+
+  .build {
+    position: relative;
+    background-color: var(--color-surface-alt);
   }
 
-  .discipline {
+  .build__inner {
+    padding-block: var(--space-section);
+  }
+
+  .build__eyebrow {
+    color: var(--color-text-muted);
+  }
+
+  .build__stack {
+    margin-block-start: var(--space-xl);
+  }
+
+  /* Carried by the sticky frame only. In flow each sentence says it itself. */
+  .build__anchor {
+    display: none;
+  }
+
+  .build__states {
     display: flex;
     flex-direction: column;
-    gap: var(--space-sm);
+    gap: var(--space-2xl);
+    list-style: none;
   }
 
-  .discipline__title {
+  .build__statement {
     color: var(--color-text-strong);
   }
 
-  .discipline__rule {
+  .build__lead,
+  .build__mask {
     display: block;
-    inline-size: var(--space-xl);
-    block-size: 1px;
-    background-color: var(--color-accent);
   }
 
-  .discipline__body {
+  .build__mask {
+    overflow: hidden;
+    padding-block: 0.14em 0.12em;
+    margin-block: -0.14em -0.12em;
+  }
+
+  .build__object {
+    display: block;
+  }
+
+  /*
+   * Metadata is secondary and must read as such: technical, small, muted, with
+   * the index as the only gold on the surface.
+   */
+  .build__meta {
+    margin-block-start: var(--space-sm);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-sm);
+
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
     color: var(--color-text-muted);
-    font-size: var(--text-sm);
-    line-height: var(--leading-relaxed);
-    max-inline-size: 42ch;
   }
 
-  @media (min-width: 48rem) {
-    .disciplines {
-      grid-template-columns: repeat(3, 1fr);
-      gap: var(--space-xl);
+  .build__meta-index {
+    color: var(--color-accent);
+  }
+
+  .build__payoff {
+    margin-block-start: var(--space-2xl);
+    color: var(--color-text-strong);
+  }
+
+  .build__payoff-line {
+    display: block;
+  }
+
+  .build__rule {
+    display: block;
+    margin-block-start: var(--space-2xl);
+    block-size: var(--border-hairline);
+    inline-size: 100%;
+    transform-origin: 0 50%;
+    background-color: var(--color-accent-quiet);
+  }
+
+  /* ── Desktop composition, flow ────────────────────────────────────────────
+   * Matches the hero's twelve-column grid so the two sections share a spine.
+   */
+
+  @media (min-width: 64rem) {
+    .build__inner {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-md);
     }
+
+    .build__eyebrow,
+    .build__stack,
+    .build__rule {
+      grid-column: 1 / span 10;
+    }
+
+    .build__meta {
+      max-inline-size: none;
+    }
+  }
+
+  /* ── Sticky frame ─────────────────────────────────────────────────────────
+   *
+   * Only ever active while `animations/modules/what-i-build.ts` is alive.
+   *
+   * The frame is CSS `position: sticky`, not a ScrollTrigger pin. A pin injects a
+   * spacer element and rewrites the surrounding layout on every refresh, which is
+   * the classic source of both cumulative layout shift and anchor-navigation
+   * drift — and this page has a hero CTA and four header links that all jump to
+   * fragments below this section. Sticky costs the browser nothing at refresh
+   * time, cannot desynchronise from the document, and leaves ScrollTrigger with
+   * the one job it is good at here: reporting progress.
+   */
+
+  [data-build-story-enhanced] .build__track {
+    /* Travel is the scrollable distance while the frame is stuck. */
+    block-size: calc(100svh + var(--build-travel));
+  }
+
+  [data-build-story-enhanced] .build__stage {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100svh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  [data-build-story-enhanced] .build__inner {
+    inline-size: 100%;
+    padding-block: 0;
+    /*
+     * Measured, not guessed. The module reads where the hero's headline sits and
+     * writes the delta here, so the first frame lands on exactly the line the
+     * hero's headline occupied rather than near it.
+     */
+    transform: translate3d(0, var(--build-shift, 0px), 0);
+  }
+
+  [data-build-story-enhanced] .build__stack {
+    margin-block-start: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-build-story-enhanced] .build__anchor {
+    display: block;
+    grid-area: 1 / 1;
+  }
+
+  [data-build-story-enhanced] .build__states {
+    display: grid;
+    grid-area: 2 / 1;
+    gap: 0;
+  }
+
+  /* Every frame occupies the same cell; the tallest one sizes it, so swapping
+     between them cannot shift anything around them. */
+  [data-build-story-enhanced] .build__state {
+    grid-area: 1 / 1;
+  }
+
+  /* The anchor says it once. */
+  [data-build-story-enhanced] .build__lead {
+    display: none;
+  }
+
+  [data-build-story-enhanced] .build__meta {
+    margin-block-start: var(--space-lg);
+  }
+
+  /* Spans the anchor and the object line: the payoff replaces the whole
+     statement rather than appearing beneath it. */
+  [data-build-story-enhanced] .build__payoff {
+    grid-area: 1 / 1 / 3 / 2;
+    margin-block-start: 0;
   }
 </style>

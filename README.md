@@ -147,6 +147,29 @@ Two traps worth knowing before touching this code:
 
 Because every module lives in one `matchMedia()`, crossing any breakpoint tears them all down and rebuilds them. A scroll reveal wants that; an introduction does not, so `intro.ts` keeps module-level `consumed` state and makes the second setup a no-op. Its teardown clears inline styles **before** releasing the classes — the other order strands the hero at whatever frame it had reached.
 
+### The build story is one list with two presentations
+
+`src/sections/home/WhatIBuild.astro` ships a numbered list of four complete sentences in normal document flow. That is the whole content, and it is what a visitor gets with JavaScript off, with reduced motion on, on a phone and on a tablet.
+
+On a desktop viewport **with a fine pointer**, `src/animations/modules/what-i-build.ts` sets `data-build-story-enhanced` on the section and the same list collapses into one sticky frame whose object line swaps on scroll. `I build` is the invariant — it never moves — so only the object changes, and the section reads as the hero's sentence continuing.
+
+| Condition | Presentation |
+| --- | --- |
+| `motionOk` + `isDesktop` + `hasHover` | Sticky frame, 2.8 viewports of scrubbed travel |
+| `motionOk` only | Same list in flow, each item revealed on entry |
+| reduced motion, or no JS | Same list in flow, nothing hidden |
+
+A 1024 px tablet has the room for the frame but not the input for it, so `hasHover` — not width — is what gates the choreography.
+
+Four things here are load-bearing:
+
+- **The enhanced state is not gated on `.js`.** `.js` means "scripting is available", not "the module ran". Gating the stacked layout on it would leave four sentences piled on top of each other if the GSAP chunk failed. The attribute is written by the module at the end of a successful setup and removed on teardown or failure.
+- **The frame is CSS `position: sticky`, not a ScrollTrigger pin.** A pin injects a spacer and rewrites surrounding layout on every refresh, which is the usual source of both layout shift and anchor-navigation drift — and this page has five fragment links pointing below this section. Measured: CLS 0.001 mobile, 0 desktop.
+- **Late setup must still be owned by the context.** `matchMedia()` only collects animations created during the synchronous run of its callback, and this module waits on the intro before building. Creating the timelines from that callback left them outside the context, so crossing below `lg` removed the enhanced attribute while the orphaned timeline kept every phrase at `opacity: 0`. `context.add()` fixes it; the teardown also strips the properties directly as a second line of defence.
+- **A mask does not clip glyphs, only boxes.** `.build__mask` carries `0.14em` of padding so descenders have room, which means a line parked one full height clear of it still has the tail of its `p` hanging inside. Travel is 118 %, and the last fifth of it fades — font-independent, where chasing the percentage would not be.
+
+The `<h1>` is never mutated. The hero owns it, it says `I build digital products.` permanently, and the visual continuity is built from matched type and matched geometry instead: the module measures where the hero's headline sits and shifts the frame to land on the same line. Measured at 1440 px, the hero's first line sits at `202.8 px` and the frame's anchor at `203.1 px`, with identical `font-size`, `line-height` and left edge.
+
 ---
 
 ## The brand mark
@@ -218,16 +241,16 @@ Enable Pages with **Source: GitHub Actions** in repository settings before the f
 
 Measured against a **production build** (`dist/`) served over HTTP, driven by Puppeteer and Lighthouse against Chrome 151. The harness lives outside this repo so no test tooling is added to `package.json`.
 
-**Lighthouse**, after the opening sequence landed:
+**Lighthouse**, after the build story landed:
 
 | Route | Form factor | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | mobile | **99** | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
+| `/` | mobile | **98–100** | 100 | 100 | 100 | 1.2–1.3 s | 1.5–1.6 s | 0 ms | 0.001 |
 | `/` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
-| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
+| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 0.9 s | 0.9 s | 0 ms | 0.001 |
 | `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
 
-The single point on mobile `/` is FCP (audit score 0.99), not a regression in work done on the main thread — TBT and CLS stay negligible. Holding the first frame flat is the intended design, and the score is accepted rather than chased.
+Mobile `/` is given as a range because two consecutive runs returned 98 and 100, and the whole difference is a 0.1 s swing in FCP. Nothing on the main thread moved: **TBT is 0 ms** and CLS is 0.001, and both are the metrics a pinned scroll sequence would have damaged. Holding the first frame flat is the intended design, and the score is accepted rather than chased.
 
 - **axe-core: 0 violations** across six states — home at 1440/1920/390 px settled, home *mid-intro* at 600 ms, home under reduced motion, and the case study. `color-contrast` returns *incomplete* (not failing) for elements over the grain layer and over the drawn-underline gradients, because axe cannot sample a background image; measured directly, every hero and nav colour lands between **10.87:1 and 18.15:1**, above AAA.
 - **Reduced motion, via real CDP media emulation** (not a CSS override): the intro classes are never stamped, the centred mark is `display: none`, the pointer light stays at `opacity: 0`, and the hero is complete in the first probe. All 47 `[data-reveal]` elements are at full opacity with no transform at load.
@@ -237,6 +260,11 @@ The single point on mobile `/` is FCP (audit score 0.99), not a regression in wo
 - **Resize across `lg` mid-sequence** ends the intro immediately and leaves the hero fully visible rather than replaying it.
 - **Structure:** one `<h1>`, correct `h2`/`h3` nesting with no skipped levels, landmarks `main` / `footer` / `nav[Primary]` / `nav[Footer]`, no duplicate landmark names.
 - **Routing:** `/work/fantayoupong` resolves with and without a trailing slash, unknown paths serve the custom 404, canonicals are absolute and correct, sitemap lists exactly the two real pages, and no asset reference is non-root-relative.
+- **The build story, by geometry rather than opacity.** Across twelve sampled scroll positions the active phrase measures a visible fraction of **1.0** inside its own mask and every inactive phrase measures **0.0** — the check that would have caught the Phase 2A headline bug, and the one that caught a serif descender hanging into the mask from a phrase parked a full line-height clear of it. Handoff continuity is measured, not judged: at 1440 px the hero's first line sits at `202.8 px` and the frame's anchor at `203.1 px`, sharing an identical left edge, `font-size` and `line-height`.
+- **Scroll travel is 2.8 viewports**, inside the 2.6–3.3 target and well under the 4.0 ceiling. Scrolling to the end and back restores the hero completely, including the atmosphere layer.
+- **Ownership handoff:** scrolling 400 px *during* the opening sequence fast-forwards the intro, and the build story only begins once `.is-intro` clears — no competing transform, no frozen intermediate state, and the hero still restores to full opacity on the way back up.
+- **Lifecycle:** crossing below `lg`, and switching reduced motion on and off at runtime, both leave every phrase at `opacity: 1` with no transform and the section back in readable flow. With JavaScript disabled entirely the four sentences and the payoff render as plain text.
+- **No focus trap is possible:** the sticky frame contains zero focusable elements, and a 14-stop tab sweep never lands on anything scrolled out of view.
 
 ## Known gaps
 
@@ -244,7 +272,7 @@ The single point on mobile `/` is FCP (audit score 0.99), not a regression in wo
 - **The favicons are crops of the supplied monogram** (a masking operation, no redrawing), approved as a temporary solution pending a dedicated simplified or vector mark.
 - **No transparent or vector GAR source exists.** Until one does, the mark is navy-surface only — no background removal, no vectorisation, no reconstruction in CSS or type.
 - **Lighthouse throttling is simulated**, and the site was measured over localhost. Real-world figures over GitHub Pages will differ, though headroom is large.
-- `forced-reflow-insight` appears as a non-weighted diagnostic on the homepage. Harmless at TBT 0 ms, but worth re-checking once the Phase 2 scroll sequences land.
+- `forced-reflow-insight` appears intermittently as a non-weighted diagnostic on the homepage — present in one run of the build-story build, absent in the next. The one deliberate layout read is `what-i-build.ts` measuring the hero's headline to place the frame; it runs once per refresh, not per frame, and TBT stays at 0 ms.
 - Real content — project screenshots, extended experience — is intentionally absent. Nothing here is invented.
 
 ## Payload

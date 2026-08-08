@@ -2,17 +2,103 @@
 /**
  * 03 — SELECTED WORK (INTRODUCTION)
  * ───────────────────────────────────────────────────────────────────────────
- * The transition from identity into project space. Intentionally sparse: its job
- * is to change register, not to present content.
+ * The transition from capability into proof. The section that precedes it spends
+ * three viewports claiming three disciplines; this one names the single project
+ * where all three are true at once, which is the only argument that carries.
+ *
+ * Intentionally text-only. No screenshots exist yet and none will be invented —
+ * the showcase, with real imagery, is a later phase.
+ *
+ * NUMBERING
+ * Two indices are in play and they count different things. `03` is this
+ * section's place in the homepage narrative, consistent with every other section
+ * and with HOME_SECTIONS. `01` belongs to FantaYouPong as the first entry in the
+ * work index. They are set at different sizes and different weights so the pair
+ * cannot read as a contradiction.
  *
  * PHASE 2 HOOK: `animations/modules/work-intro.ts` owns the identity → project
  * transition that begins here and resolves in section 04.
  */
 import Section from '../../components/Section.astro';
+import { FEATURED_PROJECT } from '../../consts';
 ---
 
 <Section id="work" index="03" heading="Selected work" tight>
   <p slot="lead" class="lead" data-reveal>
     One project, covered properly, rather than a catalogue of fragments.
   </p>
+
+  <article class="project" data-reveal-group>
+    <p class="project__index" data-reveal aria-hidden="true">{FEATURED_PROJECT.index}</p>
+
+    <h3 class="project__name display-md" data-reveal="rise">{FEATURED_PROJECT.name}</h3>
+
+    <p class="project__summary" data-reveal="rise">{FEATURED_PROJECT.summary}</p>
+
+    <dl class="project__meta" data-reveal>
+      {
+        FEATURED_PROJECT.meta.map((entry) => (
+          <div class="project__meta-item">
+            <dt>{entry.label}</dt>
+            <dd>{entry.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </article>
 </Section>
+
+<style>
+  .project {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    max-inline-size: var(--measure);
+  }
+
+  /* The work index. Small, gold, and set well below the section eyebrow's weight
+     so the two numbers read as different registers rather than as a sequence. */
+  .project__index {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-widest);
+    color: var(--color-accent);
+  }
+
+  .project__name {
+    color: var(--color-text-strong);
+  }
+
+  .project__summary {
+    color: var(--color-text-muted);
+    max-inline-size: 46ch;
+  }
+
+  .project__meta {
+    margin-block-start: var(--space-lg);
+    display: grid;
+    gap: var(--space-md);
+    padding-inline-start: var(--space-sm);
+    border-inline-start: var(--border-hairline) solid var(--color-accent-quiet);
+  }
+
+  .project__meta dt {
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-widest);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .project__meta dd {
+    margin-block-start: var(--space-3xs);
+    font-family: var(--font-display);
+    color: var(--color-text-strong);
+  }
+
+  @media (min-width: 48rem) {
+    .project__meta {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-xl);
+    }
+  }
+</style>

@@ -4,11 +4,10 @@
  * Imported once, by BaseLayout.astro, as a bundled module script.
  *
  * SCOPE
- * The foundational modules plus the opening sequence. The remaining cinematic
- * sequences are deliberately still absent; this file is the seam where they
- * arrive, one module per file under `modules/`:
+ * The foundational modules, the opening sequence and the first scroll story. The
+ * remaining cinematic sequences are deliberately still absent; this file is the
+ * seam where they arrive, one module per file under `modules/`:
  *
- *   modules/what-i-build.ts     02  capability sequence
  *   modules/work-intro.ts       03  transition into project space
  *   modules/fyp-showcase.ts     04  FantaYouPong system explanation
  *   modules/technologies.ts     07  stack composition
@@ -23,6 +22,7 @@ import { headerModule } from './modules/header';
 import { heroPointerModule } from './modules/hero-pointer';
 import { introModule } from './modules/intro';
 import { revealModule } from './modules/reveal';
+import { whatIBuildModule } from './modules/what-i-build';
 import type { AnimationModule } from './core/types';
 
 /**
@@ -37,6 +37,7 @@ const MODULES: readonly AnimationModule[] = [
   headerModule,
   revealModule,
   heroPointerModule,
+  whatIBuildModule,
 ];
 
 let teardown: (() => void) | null = null;
