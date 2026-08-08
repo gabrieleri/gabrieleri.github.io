@@ -173,6 +173,18 @@ Until a transparent or vector source exists, the mark may only be animated **as 
 - The header never retracts while it contains focus.
 - Decorative images carry `alt=""` and `aria-hidden`.
 
+### The masthead sheds text rather than wrapping
+
+The header has four things to place — monogram, wordmark (~175 px), role line (~380 px) and either the inline navigation or the disclosure button — and below `lg` they do not all fit. Rather than let the row break in two, the text leaves in the order it can be spared, on breakpoints the project already uses:
+
+| Viewport | Composition |
+| --- | --- |
+| ≥ 64rem | `GAR · name · role` … `Work About Experience Contact` |
+| 36–64rem | `GAR · name` … `MENU` (or the nav, from 48rem) |
+| < 36rem | `GAR` … `MENU` |
+
+The wordmark is **collapsed, not deleted**. `display: none` would strip it from the link's accessible name as well, leaving a home link announced as "— home"; taking it out of flow with the `visually-hidden` geometry keeps the name at "Gabriele Antonio Ricucci — home" while the visible label reduces to the mark alone. WCAG 2.5.3 stops binding once no visible text label remains, and the accessible name is still exactly what a speech-input user would say. The mark holds its 34 px rendered size at every width — nothing is scaled to fit.
+
 ### Mobile nav uses clip-path, not the grid accordion
 
 The panel is revealed with `clip-path: inset(0 0 100% 0)` → `inset(0)` rather than the usual `grid-template-rows: 0fr → 1fr` technique. That technique needs the flexible track to resolve to the item's max-content contribution; inside this absolutely-positioned container the available space is indefinite, so `1fr` resolves to the track's *base size*, which the child's `overflow: hidden` floors at zero. Measured in Chrome, computed `grid-template-rows` stayed at `8px` in **both** states and the panel never opened. Percentage insets resolve against the panel's own border box, so the clip-path reveal tracks real content height with no magic numbers and runs on the compositor.
@@ -210,16 +222,16 @@ Measured against a **production build** (`dist/`) served over HTTP, driven by Pu
 
 | Route | Form factor | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | mobile | **99** | 100 | 100 | 100 | 1.3 s | 1.6 s | 0 ms | 0.001 |
+| `/` | mobile | **99** | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
 | `/` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
 | `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
 | `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
 
-The single point on mobile `/` is FCP at 1.3 s (audit score 0.99), not a regression in work done on the main thread — TBT is still 0 ms and CLS is unchanged. Holding the first frame flat is the intended design.
+The single point on mobile `/` is FCP (audit score 0.99), not a regression in work done on the main thread — TBT and CLS stay negligible. Holding the first frame flat is the intended design, and the score is accepted rather than chased.
 
 - **axe-core: 0 violations** across six states — home at 1440/1920/390 px settled, home *mid-intro* at 600 ms, home under reduced motion, and the case study. `color-contrast` returns *incomplete* (not failing) for elements over the grain layer and over the drawn-underline gradients, because axe cannot sample a background image; measured directly, every hero and nav colour lands between **10.87:1 and 18.15:1**, above AAA.
 - **Reduced motion, via real CDP media emulation** (not a CSS override): the intro classes are never stamped, the centred mark is `display: none`, the pointer light stays at `opacity: 0`, and the hero is complete in the first probe. All 47 `[data-reveal]` elements are at full opacity with no transform at load.
-- **Responsive: 9 widths** (320/375/390/430/768/1024/1280/1440/1920 px) with zero horizontal overflow, zero stranded reveals, and each masked headline line ≥ 99 % inside its own clip box.
+- **Responsive: 14 widths** (320/360/375/390/430/480/575/576/640/767/768/1024/1440/1920 px) with zero horizontal overflow, zero stranded reveals, each masked headline line ≥ 99 % inside its own clip box, both hero links inside the viewport, and a **single-row masthead at every one of them** (measured inner height 60–68 px throughout, never the 118–126 px of a wrapped row).
 - **Keyboard:** first Tab reaches the skip link, which slides fully on screen within 150 ms (and instantly under reduced motion) and moves focus to `<main>`; closed mobile panel links never enter the tab order; Enter opens the menu, Tab enters it, Escape closes it and returns focus to the toggle; every focus stop shows a 2 px ring. Tabbing **during** the intro fast-forwards it, so focus never lands on a link that is still fading in.
 - **Session behaviour:** first load `is-intro-full` → reload `is-intro-short` → the case study carries neither the arming script nor the centred mark → returning home replays the short form only.
 - **Resize across `lg` mid-sequence** ends the intro immediately and leaves the hero fully visible rather than replaying it.
@@ -228,8 +240,6 @@ The single point on mobile `/` is FCP at 1.3 s (audit score 0.99), not a regress
 
 ## Known gaps
 
-- **No LinkedIn link.** The hero is designed for `GitHub ↗` and `LinkedIn ↗`, but no LinkedIn URL exists anywhere in the project and inventing one is out of the question. The entry sits commented out in `HERO_LINKS` in `src/consts.ts`; supplying the real URL and uncommenting it is the whole change — markup, styling and choreography are already data-driven.
-- **The header wraps to two rows at 320 px**, dropping the Menu button below the wordmark. Pre-existing behaviour from the Phase 1.5 baseline, unchanged here and not a regression: nothing overflows and the navigation stays usable. Worth a decision before the next phase.
 - **No `og:image`.** Deferred by decision. The Open Graph plumbing is in place and awaits a designed 1200×630 asset; a cropped monogram would look accidental.
 - **The favicons are crops of the supplied monogram** (a masking operation, no redrawing), approved as a temporary solution pending a dedicated simplified or vector mark.
 - **No transparent or vector GAR source exists.** Until one does, the mark is navy-surface only — no background removal, no vectorisation, no reconstruction in CSS or type.

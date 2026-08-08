@@ -28,6 +28,7 @@ export const CONTACT = {
   email: 'gabrieleantonioricucci@gmail.com',
   github: 'https://github.com/gabrieleri',
   githubHandle: 'gabrieleri',
+  linkedin: 'https://www.linkedin.com/in/gabrielericucci/',
 } as const;
 
 /**
@@ -51,19 +52,15 @@ export const HERO = {
 /**
  * Secondary hero links.
  *
- * ONLY REAL, CONFIGURED DESTINATIONS APPEAR HERE. The Phase 2A brief asks for
- * `GitHub ↗` and `LinkedIn ↗` and says to use the links already configured in
- * the project — but no LinkedIn URL exists anywhere in the project, and
- * inventing one is forbidden. The entry is therefore left commented out rather
- * than guessed at.
- *
- * Supplying the real profile URL and uncommenting the line is the entire change
- * required: the markup, styling and reveal choreography are already driven by
- * this array and need no edit.
+ * ONLY REAL, CONFIGURED DESTINATIONS APPEAR HERE — every href resolves through
+ * `CONTACT`, so a profile URL is written down once and never restated in a
+ * component. The hero markup, the external-link affordance and the reveal
+ * choreography are all driven by this array, so adding a destination is a
+ * one-line change here.
  */
 export const HERO_LINKS = [
   { label: 'GitHub', href: CONTACT.github },
-  // { label: 'LinkedIn', href: 'https://www.linkedin.com/in/…' },
+  { label: 'LinkedIn', href: CONTACT.linkedin },
 ] as const;
 
 /**

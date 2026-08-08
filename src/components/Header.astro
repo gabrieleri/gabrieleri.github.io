@@ -186,6 +186,8 @@ const isHome = currentPath === '/' || currentPath === '';
   /* ── Brand ──────────────────────────────────────────────────────────────── */
 
   .site-header__brand {
+    /* Positioning context for the collapsed wordmark below 36rem. */
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-xs);
@@ -215,14 +217,47 @@ const isHome = currentPath === '/' || currentPath === '';
   }
 
   /*
-   * The role line needs roughly 345px of its own, plus the monogram, the
-   * disclosure button and the gutters — about 36rem of viewport in total.
-   * Below that it overflowed the header and was visibly clipped mid-word, so
-   * it is dropped entirely. The role is still stated in the hero and footer.
+   * ONE ROW AT EVERY WIDTH.
+   *
+   * The masthead has four things to place: the monogram, ~175px of wordmark,
+   * ~380px of role line, and either the navigation or the disclosure button.
+   * They do not all fit below `md`, and when they did not the row simply broke
+   * in two. So the text leaves in the order it can be spared, on the two
+   * breakpoints the header already uses — no third one is introduced:
+   *
+   *   ≥ 64rem   GAR · name · role ... Work About Experience Contact
+   *   36–64rem  GAR · name ....................... MENU or nav
+   *   < 36rem   GAR .............................. MENU
+   *
+   * Both widths are breakpoints the project already uses: 64rem is where the
+   * hero takes up its twelve-column grid, and 36rem is where the role line used
+   * to leave on its own. The role is the expensive element — ~380px for a line
+   * that is restated in the hero and the footer — so it is the one that waits
+   * until the header has genuinely finished paying for everything else.
+   *
+   * The wordmark is COLLAPSED, NOT DELETED. `display: none` would strip it from
+   * the link's accessible name as well, leaving a home link announced as
+   * "— home". Taking it out of flow keeps the name intact ("Gabriele Antonio
+   * Ricucci — home") while the visible label reduces to the mark alone. WCAG
+   * 2.5.3 does not bind once no visible text label remains, and the name is
+   * still exactly what a speech-input user would say out loud.
+   *
+   * The mark keeps its 34px rendered size throughout. Nothing is scaled to fit.
    */
-  @media (max-width: 35.999rem) {
+  @media (max-width: 63.999rem) {
     .site-header__role {
       display: none;
+    }
+  }
+
+  @media (max-width: 35.999rem) {
+    .site-header__wordmark {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 
