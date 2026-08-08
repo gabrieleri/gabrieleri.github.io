@@ -32,7 +32,19 @@ const isHome = currentPath === '/' || currentPath === '';
       automatically: when the role line is display:none below 36rem it leaves
       both the visible text and the accessible name at once.
     -->
-    <a class="site-header__brand" href="/" aria-current={isHome ? 'page' : undefined}>
+    <!--
+      `data-intro="header"` is the receiving end of the GAR → header handoff. It
+      only resolves to a from-state on the homepage, and only for the full
+      sequence — see the intro contract in base.css. On every other page, and on
+      a repeat visit, this attribute matches nothing and the header is simply
+      present from the first frame.
+    -->
+    <a
+      class="site-header__brand"
+      href="/"
+      aria-current={isHome ? 'page' : undefined}
+      data-intro="header"
+    >
       <BrandMark size={34} surface="navy-deep" loading="eager" />
       <span class="site-header__wordmark">
         <span class="site-header__name">{SITE.name}</span>
@@ -46,6 +58,7 @@ const isHome = currentPath === '/' || currentPath === '';
       type="button"
       aria-expanded="false"
       aria-controls="primary-navigation"
+      data-intro="header"
       data-nav-toggle
       hidden
     >
@@ -57,12 +70,12 @@ const isHome = currentPath === '/' || currentPath === '';
     </button>
 
     <nav id="primary-navigation" class="site-nav" aria-label="Primary" data-nav-panel>
-      <ul class="site-nav__list">
+      <ul class="site-nav__list" data-intro="header">
         {
           NAV_LINKS.map((link) => (
             <li class="site-nav__item">
               <a class="site-nav__link" href={link.href}>
-                {link.label}
+                <span class="site-nav__label">{link.label}</span>
               </a>
             </li>
           ))
@@ -272,6 +285,32 @@ const isHome = currentPath === '/' || currentPath === '';
   .site-nav__link:hover,
   .site-nav__link:focus-visible {
     color: var(--color-text-strong);
+  }
+
+  /*
+   * The same drawn rule as the hero links, so hovering a navigation item and
+   * hovering a call to action feel like one vocabulary rather than two.
+   *
+   * The rule is gold; the label never is. Turning the whole word gold would put
+   * the accent on four items at once in the masthead, which is exactly the
+   * "gold dominates the page" failure the brand rules exist to prevent.
+   *
+   * Drawn with a background-image rather than a pseudo-element so it animates
+   * `background-size` on a property that does not affect layout, and so the
+   * underline hugs the text rather than the inline box.
+   */
+  .site-nav__label {
+    padding-block-end: 2px;
+    background-image: linear-gradient(var(--color-accent), var(--color-accent));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% var(--border-hairline);
+    transition: background-size var(--duration-base) var(--ease-out-expo);
+  }
+
+  .site-nav__link:hover .site-nav__label,
+  .site-nav__link:focus-visible .site-nav__label {
+    background-size: 100% var(--border-hairline);
   }
 
   /*

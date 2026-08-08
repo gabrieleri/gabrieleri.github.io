@@ -32,8 +32,24 @@ import monogram from '../assets/brand/gar-monogram.png';
 import { BRAND_MARK } from '../consts';
 
 interface Props {
-  /** Rendered size of the *visible mark* in pixels. */
+  /**
+   * Rendered size of the *visible mark* in pixels.
+   *
+   * Also the intrinsic-resolution hint: it decides which variants Astro's image
+   * pipeline emits, so it stays a number even when `sizeCss` overrides the
+   * layout size. Pass the largest size the mark will actually occupy.
+   */
   size?: number;
+  /**
+   * Overrides the *layout* size with a raw CSS length — a `clamp()`, typically.
+   * `size` still governs which image variants are generated, so pass the upper
+   * bound of the clamp as `size` alongside this.
+   *
+   * This changes how large the mark is drawn, nothing else. The artwork, its
+   * proportions and its internal composition are untouched: the same uniform
+   * scale is applied to the canvas and to the clip box that crops it.
+   */
+  sizeCss?: string;
   /**
    * Accessible name. Omit (or pass null) when the mark is decorative and an
    * adjacent text label already names the site — the usual case in the header,
@@ -53,6 +69,7 @@ interface Props {
 
 const {
   size = 40,
+  sizeCss,
   label = null,
   surface = 'navy-deep',
   loading = 'lazy',
@@ -63,12 +80,18 @@ const {
 // lands at exactly `size`. Rounded to whole pixels to avoid subpixel seams.
 const canvasSize = Math.round(size / BRAND_MARK.ratio);
 
+// Layout sizes. When `sizeCss` is supplied both derive from it, so the canvas
+// and the box that clips it scale by exactly the same factor at every viewport
+// width — the crop stays put and the artwork is never distorted.
+const markSize = sizeCss ?? `${size}px`;
+const canvasCss = sizeCss ? `calc(${sizeCss} / ${BRAND_MARK.ratio})` : `${canvasSize}px`;
+
 const isDecorative = label === null;
 ---
 
 <div
   class:list={['brand-mark', `brand-mark--${surface}`, className]}
-  style={`--mark-size: ${size}px; --canvas-size: ${canvasSize}px;`}
+  style={`--mark-size: ${markSize}; --canvas-size: ${canvasCss};`}
   data-brand-mark
 >
   <Image

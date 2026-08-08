@@ -12,6 +12,7 @@
  */
 import '../styles/global.css';
 
+import BrandIntro from '../components/BrandIntro.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import SEO from '../components/SEO.astro';
@@ -25,9 +26,74 @@ interface Props {
   ogType?: 'website' | 'article';
   /** Applied to <main>, for page-level layout hooks. */
   mainClass?: string;
+  /**
+   * Arms the opening GAR → hero sequence. Homepage only — it introduces the
+   * identity, and re-running it on a case study would be an interruption rather
+   * than an introduction.
+   */
+  intro?: boolean;
 }
 
-const { title, description, noindex, ogType, mainClass } = Astro.props;
+const { title, description, noindex, ogType, mainClass, intro = false } = Astro.props;
+
+/**
+ * The intro arming script, as source text.
+ *
+ * It lives in the frontmatter and is injected with `set:html` rather than being
+ * written inline in the template, because the body of an `is:inline` script is
+ * raw text to the compiler, not JSX — an expression written there is emitted
+ * verbatim, braces and all, and the browser gets a syntax error instead of a
+ * script. `set:html` is the supported way to put a conditional script in the
+ * document without the compiler touching its contents.
+ *
+ * WHAT IT DOES, AND WHY IT IS HERE RATHER THAN IN THE BUNDLE
+ *
+ * It runs pre-paint and decides three things that cannot wait for a chunk to
+ * download: whether an opening sequence happens at all, which one, and how long
+ * the hero is allowed to stay hidden if nothing ever claims it.
+ *
+ * This script is the only reason it is safe to hide an h1. Every other hidden
+ * state on the site is undone by something that can fail to arrive — a chunk, a
+ * plugin, a matchMedia revert. This one cannot: it is emitted verbatim into the
+ * document, so if the page rendered at all, the watchdog exists. Three seconds
+ * after arming, if `animations/modules/intro.ts` has not claimed the sequence,
+ * every from-state is stripped and the hero is simply there. A 404 on the GSAP
+ * chunk costs a returning visitor nothing and a first-time visitor three
+ * seconds — never the content itself.
+ *
+ * Reduced motion is checked here so the from-states are never applied at all,
+ * rather than applied and then fought off. `sessionStorage` is written on arming
+ * rather than on completion, and every access is guarded: a browser that refuses
+ * storage replays the full intro on each homepage load, which is a worse
+ * experience than intended but never a broken one.
+ */
+const INTRO_SCRIPT = `(function () {
+  var el = document.documentElement;
+  var reduced = false;
+  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+  if (reduced) return;
+
+  var seen = false;
+  try {
+    seen = sessionStorage.getItem('garIntroSeen') === '1';
+    sessionStorage.setItem('garIntroSeen', '1');
+  } catch (e) {}
+
+  var mode = seen ? 'short' : 'full';
+  el.classList.add('is-intro', 'is-intro-' + mode);
+
+  var timer = setTimeout(release, 3000);
+  function release() {
+    if (timer) { clearTimeout(timer); timer = 0; }
+    el.classList.remove('is-intro', 'is-intro-full', 'is-intro-short');
+  }
+
+  window.__garIntro = {
+    mode: mode,
+    claim: function () { if (timer) { clearTimeout(timer); timer = 0; } return mode; },
+    release: release
+  };
+})();`;
 ---
 
 <!doctype html>
@@ -50,13 +116,18 @@ const { title, description, noindex, ogType, mainClass } = Astro.props;
       render visible and then be hidden by the reveal from-state — a flash of
       content on every load.
 
-      This is the one inline script in the project. It is `is:inline` so Astro
-      leaves it in the head verbatim rather than bundling and deferring it.
-      Keep it to this single statement.
+      One of the project's two inline scripts — the other is INTRO_SCRIPT above,
+      which relies on this one having already run. `is:inline` so Astro leaves it
+      in the head verbatim rather than bundling and deferring it. Keep it to this
+      single statement.
     */}
     <script is:inline>
       document.documentElement.classList.add('js');
     </script>
+
+    {/* Homepage only. See INTRO_SCRIPT above for what it does and why it has to
+        be inline rather than bundled. */}
+    {intro && <script is:inline set:html={INTRO_SCRIPT} />}
 
     {/* Bundled, deferred by default. Failure here degrades to the static page. */}
     <script>
@@ -73,6 +144,13 @@ const { title, description, noindex, ogType, mainClass } = Astro.props;
     </main>
 
     <Footer />
+
+    {/*
+      Last in the document, after every landmark. It is fixed, decorative and
+      aria-hidden, so its position here changes nothing visually while keeping it
+      out of the reading order and out of the tab order entirely.
+    */}
+    {intro && <BrandIntro />}
   </body>
 </html>
 

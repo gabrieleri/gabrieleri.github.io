@@ -3,12 +3,11 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Imported once, by BaseLayout.astro, as a bundled module script.
  *
- * PHASE 1 SCOPE
- * Only the foundational modules are wired up. The cinematic sequences described
- * in the brief are deliberately absent; this file is the seam where they will be
- * added, one module per file under `modules/`:
+ * SCOPE
+ * The foundational modules plus the opening sequence. The remaining cinematic
+ * sequences are deliberately still absent; this file is the seam where they
+ * arrive, one module per file under `modules/`:
  *
- *   modules/hero-intro.ts       01  brand introduction
  *   modules/what-i-build.ts     02  capability sequence
  *   modules/work-intro.ts       03  transition into project space
  *   modules/fyp-showcase.ts     04  FantaYouPong system explanation
@@ -21,14 +20,24 @@
 
 import { runModules } from './core/registry';
 import { headerModule } from './modules/header';
+import { heroPointerModule } from './modules/hero-pointer';
+import { introModule } from './modules/intro';
 import { revealModule } from './modules/reveal';
 import type { AnimationModule } from './core/types';
 
 /**
  * Order matters only for setup cost, not for correctness — modules are
  * independent by design and must not depend on each other's side effects.
+ *
+ * `intro` is listed first for one reason: it is the only module whose start time
+ * a visitor can perceive. Everything else is waiting on a scroll or a pointer.
  */
-const MODULES: readonly AnimationModule[] = [headerModule, revealModule];
+const MODULES: readonly AnimationModule[] = [
+  introModule,
+  headerModule,
+  revealModule,
+  heroPointerModule,
+];
 
 let teardown: (() => void) | null = null;
 

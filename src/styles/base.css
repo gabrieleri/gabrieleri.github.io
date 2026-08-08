@@ -136,6 +136,82 @@ body {
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+ * THE INTRO CONTRACT
+ *
+ * The same rule as `[data-reveal]` above, with one extra condition and one extra
+ * safeguard.
+ *
+ * `[data-reveal]` is hidden whenever `.js` is present, because *something* will
+ * always bring it back: the reveal module, its own safety net, or a matchMedia
+ * revert. The intro is different — it is a one-shot opening sequence, it hides
+ * the single most important content on the site (the h1), and it must not run at
+ * all on a repeat visit. So it is armed by its own class rather than by `.js`:
+ *
+ *   .is-intro        an opening sequence is armed; hero content starts hidden
+ *   .is-intro-full   ...the complete cinematic sequence, with the centred mark
+ *   .is-intro-short  ...the abbreviated one, hero only, ~400ms
+ *
+ * Those classes are stamped pre-paint by the inline script in BaseLayout, which
+ * also owns a watchdog that strips them again if nothing has claimed the intro
+ * within a few seconds. That script is inline and unbundled, so it cannot 404 —
+ * which means the hidden state can never outlive the thing meant to undo it,
+ * even if the GSAP chunk fails to load entirely.
+ *
+ * Under reduced motion the classes are never stamped, so none of this matches
+ * and the hero renders exactly as it would with no JavaScript at all.
+ *
+ * MARKUP CONTRACT
+ *
+ *   <p data-intro>            fade only
+ *   <p data-intro="rise">     fade + rise
+ *   <span data-intro="line">  slides up from inside an overflow-clipped parent
+ *   <a  data-intro="header">  header entrance; full sequence only
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+/*
+ * The header is excluded here and handled by its own rule below. It is the one
+ * intro target that must stay visible during the *short* sequence, and a bare
+ * `[data-intro]` selector would hide it in both.
+ */
+html.is-intro [data-intro]:not([data-intro='header']) {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+html.is-intro [data-intro='rise'] {
+  transform: translate3d(0, var(--motion-rise), 0);
+}
+
+/*
+ * 115% rather than 100%. The clipping parent carries extra block padding so the
+ * display serif's ascenders and descenders are not shaved (see Hero.astro), and
+ * the sliding line has to clear that padding as well as its own height. A
+ * percentage resolves against the sliding element's own box, so this stays
+ * correct when the line wraps onto a second row on a narrow viewport — where a
+ * fixed `em` distance would only move it down by one line and leave the rest
+ * showing.
+ */
+html.is-intro [data-intro='line'] {
+  transform: translate3d(0, 115%, 0);
+}
+
+/*
+ * The header animates in only during the full sequence. In the short sequence it
+ * is present and interactive from the first frame — a returning visitor should
+ * never have to wait to reach the navigation, and nothing focusable is ever
+ * invisible.
+ */
+html.is-intro-full [data-intro='header'] {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+  will-change: opacity, transform;
+}
+
+html.is-intro [data-intro][data-intro-done] {
+  will-change: auto;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
  * REDUCED MOTION
  *
  * Two layers of defence:
@@ -154,6 +230,29 @@ body {
     opacity: 1 !important;
     transform: none !important;
     will-change: auto !important;
+  }
+
+  /*
+   * Belt and braces. The intro classes are not stamped under reduced motion in
+   * the first place, so this should never match — but if the preference is
+   * enabled *after* load, the media query flips while the classes are still on
+   * <html>, and the hero must become visible in that same frame rather than
+   * waiting for the matchMedia revert.
+   */
+  html.is-intro [data-intro] {
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  .brand-intro {
+    display: none !important;
+  }
+
+  /* The hero's atmosphere is held at zero only to protect the centred mark. No
+   * mark, no reason to hold it. */
+  html.is-intro-full .hero__backdrop {
+    opacity: 1 !important;
   }
 
   *,
@@ -183,14 +282,18 @@ body {
  * ───────────────────────────────────────────────────────────────────────────── */
 
 @media print {
-  .js [data-reveal] {
+  .js [data-reveal],
+  html.is-intro [data-intro] {
     opacity: 1 !important;
     transform: none !important;
   }
 
   .site-header,
   .site-footer__meta,
-  .skip-link {
+  .skip-link,
+  .brand-intro,
+  .hero__grain,
+  .hero__light {
     display: none;
   }
 

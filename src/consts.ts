@@ -31,13 +31,49 @@ export const CONTACT = {
 } as const;
 
 /**
+ * Hero copy. Approved verbatim in the Phase 2A brief; treated as content, not as
+ * strings for a later phase to reword.
+ *
+ * `headline` is an array because each line is revealed independently by the
+ * intro sequence. These are authored breaks in one sentence, not a wrapping
+ * hint — the lines never re-flow into each other.
+ */
+export const HERO = {
+  eyebrow: SITE.name,
+  headline: ['I build', 'digital products.'],
+  support:
+    'Computer Engineering student and software developer working across mobile, backend and web.',
+  currentLabel: 'Currently',
+  currentRole: 'Lead Developer @ FantaYouPong',
+  cta: { label: 'Explore my work', href: '#work' },
+} as const;
+
+/**
+ * Secondary hero links.
+ *
+ * ONLY REAL, CONFIGURED DESTINATIONS APPEAR HERE. The Phase 2A brief asks for
+ * `GitHub ↗` and `LinkedIn ↗` and says to use the links already configured in
+ * the project — but no LinkedIn URL exists anywhere in the project, and
+ * inventing one is forbidden. The entry is therefore left commented out rather
+ * than guessed at.
+ *
+ * Supplying the real profile URL and uncommenting the line is the entire change
+ * required: the markup, styling and reveal choreography are already driven by
+ * this array and need no edit.
+ */
+export const HERO_LINKS = [
+  { label: 'GitHub', href: CONTACT.github },
+  // { label: 'LinkedIn', href: 'https://www.linkedin.com/in/…' },
+] as const;
+
+/**
  * Primary navigation. `href` values are same-page fragments on the homepage;
  * `Header` resolves them against the site root so they also work from /work/*.
  */
 export const NAV_LINKS = [
   { label: 'Work', href: '/#work' },
   { label: 'About', href: '/#about' },
-  { label: 'Technologies', href: '/#technologies' },
+  { label: 'Experience', href: '/#experience' },
   { label: 'Contact', href: '/#contact' },
 ] as const;
 

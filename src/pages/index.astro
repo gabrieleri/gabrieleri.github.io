@@ -21,7 +21,9 @@ import Contact from '../sections/home/Contact.astro';
 import BrandOutro from '../sections/home/BrandOutro.astro';
 ---
 
-<BaseLayout>
+{/* `intro` arms the opening GAR → hero sequence. The homepage is the only page
+    that introduces the identity, so it is the only page that carries it. */}
+<BaseLayout intro>
   <Hero />
   <WhatIBuild />
   <SelectedWork />

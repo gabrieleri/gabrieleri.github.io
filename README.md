@@ -44,6 +44,7 @@ The consequences are deliberate:
 | --- | --- |
 | No JS / JS fails / bundle blocked | `.js` is never added, nothing is ever hidden, full content renders |
 | GSAP fails but `.js` was set | A 2000 ms safety net in `reveal.ts` force-reveals anything still hidden in view |
+| GSAP fails but the intro was armed | A 3000 ms watchdog in the inline `INTRO_SCRIPT` strips every intro from-state |
 | `prefers-reduced-motion: reduce` | CSS overrides the from-state to `opacity: 1; transform: none`, and motion modules are gated out |
 | Print | From-states are reset, chrome is stripped |
 
@@ -60,7 +61,7 @@ src/
 │   ├── modules/       # one file per animation behaviour
 │   └── index.ts       # entry — registers the module list and boots
 ├── assets/brand/      # the GAR monogram (never modified)
-├── components/        # BrandMark, Header, Footer, Section, SEO, SkipLink
+├── components/        # BrandMark, BrandIntro, Header, Footer, Section, SEO, SkipLink
 ├── layouts/           # BaseLayout — the document shell
 ├── pages/             # index, 404, work/fantayoupong
 ├── sections/home/     # one file per homepage section (01–10)
@@ -127,6 +128,25 @@ interface AnimationModule {
 
 Never call `clearProps` on a `[data-reveal]` element — it would restore the hidden from-state.
 
+### The opening sequence
+
+The homepage runs one continuous GAR → hero timeline, owned by `src/animations/modules/intro.ts`. It is gated by its own contract rather than by `.js`, because it hides the `<h1>` and must never run twice:
+
+| `<html>` class | When | Behaviour |
+| --- | --- | --- |
+| `is-intro is-intro-full` | First homepage load of a session | Centred mask reveal, hold, cross-fade handoff to the header, staggered hero — ~2.5 s |
+| `is-intro is-intro-short` | Any later homepage load in the session | No centred mark, same reveal vocabulary on a compressed clock — ~0.5 s |
+| *(none)* | `prefers-reduced-motion: reduce`, or no JS | Nothing is ever hidden; the hero is simply there |
+
+The mode is chosen **pre-paint** by an inline script in `BaseLayout.astro` (`INTRO_SCRIPT`), which also owns a 3 s watchdog. That script is inline and unbundled, so it cannot 404 — which is the only reason it is safe to hide the `<h1>` at all. If the GSAP chunk never arrives, the watchdog strips every from-state and the hero appears.
+
+Two traps worth knowing before touching this code:
+
+- **`yPercent` does not replace a parsed `y`.** GSAP seeds a tween from the computed matrix, so a CSS from-state of `translate3d(0, 115%, 0)` is read back as `y: 90.8px`. Declaring `yPercent: 115` adds a *second* offset, and animating only `yPercent` back to 0 leaves the element displaced — at `opacity: 1`, so it passes every "is anything still hidden?" check while being invisible. The line tweens set `y: 0` explicitly.
+- **The centred mark needs a flat `#0b1626` field.** The asset has no alpha, so the hero's radial glow makes its baked background read as a lighter square. `.hero__backdrop` is held at `opacity: 0` for the full sequence and fades in as the mark dissolves.
+
+Because every module lives in one `matchMedia()`, crossing any breakpoint tears them all down and rebuilds them. A scroll reveal wants that; an introduction does not, so `intro.ts` keeps module-level `consumed` state and makes the second setup a no-op. Its teardown clears inline styles **before** releasing the classes — the other order strands the hero at whatever frame it had reached.
+
 ---
 
 ## The brand mark
@@ -186,24 +206,30 @@ Enable Pages with **Source: GitHub Actions** in repository settings before the f
 
 Measured against a **production build** (`dist/`) served over HTTP, driven by Puppeteer and Lighthouse against Chrome 151. The harness lives outside this repo so no test tooling is added to `package.json`.
 
-**Lighthouse — 100 / 100 / 100 / 100** on both routes, mobile and desktop:
+**Lighthouse**, after the opening sequence landed:
 
-| Route | Form factor | Perf | A11y | Best practices | SEO | LCP | TBT | CLS |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | mobile | 100 | 100 | 100 | 100 | 1.5 s | 0 ms | 0.001 |
-| `/` | desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 ms | 0 |
-| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.4 s | 0 ms | 0.001 |
-| `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.4 s | 0 ms | 0 |
+| Route | Form factor | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` | mobile | **99** | 100 | 100 | 100 | 1.3 s | 1.6 s | 0 ms | 0.001 |
+| `/` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
+| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
+| `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
 
-- **axe-core: 0 violations** on both routes at 1440 px and 390 px.
-- **Reduced motion, via real CDP media emulation** (not a CSS override): all 47 `[data-reveal]` elements are at full opacity with no transform at load, so nothing depends on scrolling or on GSAP. The nav opens and re-closes within 120 ms — far inside the normal 520 ms transition — confirming transitions collapse and no delay leaves a closed control focusable.
-- **Responsive: 18 runs** (320/375/390/430/768/1024/1280/1440/1920 px × both routes) with zero horizontal overflow and zero stranded reveals after a full scroll.
-- **Keyboard:** first Tab reaches the skip link, which slides fully on screen within 150 ms (and instantly under reduced motion) and moves focus to `<main>`; closed mobile panel links never enter the tab order; Enter opens the menu, Tab enters it, Escape closes it and returns focus to the toggle; every focus stop shows a 2 px ring.
+The single point on mobile `/` is FCP at 1.3 s (audit score 0.99), not a regression in work done on the main thread — TBT is still 0 ms and CLS is unchanged. Holding the first frame flat is the intended design.
+
+- **axe-core: 0 violations** across six states — home at 1440/1920/390 px settled, home *mid-intro* at 600 ms, home under reduced motion, and the case study. `color-contrast` returns *incomplete* (not failing) for elements over the grain layer and over the drawn-underline gradients, because axe cannot sample a background image; measured directly, every hero and nav colour lands between **10.87:1 and 18.15:1**, above AAA.
+- **Reduced motion, via real CDP media emulation** (not a CSS override): the intro classes are never stamped, the centred mark is `display: none`, the pointer light stays at `opacity: 0`, and the hero is complete in the first probe. All 47 `[data-reveal]` elements are at full opacity with no transform at load.
+- **Responsive: 9 widths** (320/375/390/430/768/1024/1280/1440/1920 px) with zero horizontal overflow, zero stranded reveals, and each masked headline line ≥ 99 % inside its own clip box.
+- **Keyboard:** first Tab reaches the skip link, which slides fully on screen within 150 ms (and instantly under reduced motion) and moves focus to `<main>`; closed mobile panel links never enter the tab order; Enter opens the menu, Tab enters it, Escape closes it and returns focus to the toggle; every focus stop shows a 2 px ring. Tabbing **during** the intro fast-forwards it, so focus never lands on a link that is still fading in.
+- **Session behaviour:** first load `is-intro-full` → reload `is-intro-short` → the case study carries neither the arming script nor the centred mark → returning home replays the short form only.
+- **Resize across `lg` mid-sequence** ends the intro immediately and leaves the hero fully visible rather than replaying it.
 - **Structure:** one `<h1>`, correct `h2`/`h3` nesting with no skipped levels, landmarks `main` / `footer` / `nav[Primary]` / `nav[Footer]`, no duplicate landmark names.
 - **Routing:** `/work/fantayoupong` resolves with and without a trailing slash, unknown paths serve the custom 404, canonicals are absolute and correct, sitemap lists exactly the two real pages, and no asset reference is non-root-relative.
 
 ## Known gaps
 
+- **No LinkedIn link.** The hero is designed for `GitHub ↗` and `LinkedIn ↗`, but no LinkedIn URL exists anywhere in the project and inventing one is out of the question. The entry sits commented out in `HERO_LINKS` in `src/consts.ts`; supplying the real URL and uncommenting it is the whole change — markup, styling and choreography are already data-driven.
+- **The header wraps to two rows at 320 px**, dropping the Menu button below the wordmark. Pre-existing behaviour from the Phase 1.5 baseline, unchanged here and not a regression: nothing overflows and the navigation stays usable. Worth a decision before the next phase.
 - **No `og:image`.** Deferred by decision. The Open Graph plumbing is in place and awaits a designed 1200×630 asset; a cropped monogram would look accidental.
 - **The favicons are crops of the supplied monogram** (a masking operation, no redrawing), approved as a temporary solution pending a dedicated simplified or vector mark.
 - **No transparent or vector GAR source exists.** Until one does, the mark is navy-surface only — no background removal, no vectorisation, no reconstruction in CSS or type.
@@ -218,13 +244,18 @@ Transferred bytes for a cold homepage load (uncompressed, as served by the local
 | Asset | Raw | Gzip |
 | --- | --- | --- |
 | `gsap` chunk | 112.8 kB | **44.4 kB** |
-| `BaseLayout` CSS | 18.5 kB | 4.5 kB |
-| homepage CSS | 8.6 kB | 1.7 kB |
-| homepage HTML | 23.4 kB | 4.9 kB |
-| boot script | 3.3 kB | 1.5 kB |
-| monogram (3 marks, WebP) | 4.7 kB desktop / 10.1 kB mobile @2× | — |
+| `BaseLayout` CSS | 20.1 kB | — |
+| homepage CSS | 12.1 kB | — |
+| homepage HTML | 25.9 kB | — |
+| boot script | 6.6 kB | — |
+| monogram (3 marks, WebP) | 10.7 kB | — |
+| **Total, cold desktop load** | **190.1 kB** | — |
 
-The 956 502-byte source PNG never ships. Astro emits WebP at exactly the rendered size (77², 217², 253²) with a 2× variant via `srcset` — a **99.5 % reduction**, and intrinsic dimensions match rendered dimensions with no oversampling. Further image optimisation is not worthwhile: the largest variant is 4.8 kB. GSAP dominates the payload at 44 kB gzipped and is the only meaningful lever if the budget ever tightens.
+The 956 502-byte source PNG never ships. Astro emits WebP at exactly the rendered size — 77² for the header, 253² for the closing mark, 767² for the intro mark — with 2× variants via `srcset`, a **99 % reduction**, and intrinsic dimensions match rendered dimensions with no oversampling.
+
+The opening sequence cost **+6.0 kB of image** (the 767² intro mark at 7.9 kB, offset by dropping the hero's own 217² mark) and no new dependency: the grain is a ~300-byte inline SVG data URI, the pointer light is a static gradient moved by transform, and both new modules are a few hundred bytes of TypeScript. GSAP still dominates at 44 kB gzipped and remains the only meaningful lever if the budget ever tightens.
+
+One accepted inefficiency: the 767² intro mark is fetched eagerly on every homepage load, including the repeat visits and reduced-motion loads that will never display it, because whether it is needed is a client-side session decision and the page is statically generated. It is 7.9 kB and cached after the first load.
 
 ---
 

@@ -1,98 +1,230 @@
 ---
 /**
- * 01 — HERO / BRAND INTRODUCTION
+ * 01 — HERO
  * ───────────────────────────────────────────────────────────────────────────
- * The single <h1> of the site. Everything else on the homepage sits beneath it.
+ * The single <h1> of the site, and the second half of the continuous
+ * GAR → hero sequence that opens the homepage.
  *
- * PHASE 1: static composition only. The cinematic entrance (monogram mask
- * reveal, staggered line-by-line statement, scroll cue) belongs to
- * `animations/modules/hero-intro.ts`, which does not exist yet. The markup here
- * is already structured for it — each statement line is its own element so the
- * sequence can address them individually without re-parsing text nodes.
+ * MOTION OWNERSHIP
+ * Nothing here carries `data-reveal`. The hero is not a scroll reveal — it is
+ * the tail of the opening timeline, and it is driven by
+ * `animations/modules/intro.ts` through `data-intro`. Mixing the two would put
+ * two modules in a fight over the same opacity.
+ *
+ * The from-states live in `base.css` (the intro contract), not in this file and
+ * not in the module, because they have to be correct at first paint.
+ *
+ * COMPOSITION
+ * Deliberately not centred. On desktop the content sits on a twelve-column
+ * grid: the eyebrow, headline, current role and call to action anchor to the
+ * left edge, and the supporting paragraph is pushed into the right half. The
+ * asymmetry is what stops a large navy field reading as a template hero. Below
+ * `lg` the grid collapses to one column and the composition is re-authored
+ * rather than compressed.
+ *
+ * The monogram is NOT repeated here. In this composition the mark's place is the
+ * header — which is exactly where the opening sequence hands it off to.
  */
-import BrandMark from '../../components/BrandMark.astro';
-import { SITE } from '../../consts';
+import { HERO, HERO_LINKS } from '../../consts';
+
+/** Trailing space on every line but the last. See the note by the <h1>. */
+const lastLine = HERO.headline.length - 1;
 ---
 
 <section class="hero" id="hero" aria-labelledby="hero-heading" data-full-bleed data-section="hero">
-  <div class="container hero__inner">
-    <div class="hero__mark" data-hero-mark>
-      <BrandMark size={96} surface="navy-deep" loading="eager" label={null} />
-    </div>
+  {/*
+    Three stacked atmospheric layers, all decorative, all non-interactive, all
+    behind the content. Kept in one clipped wrapper so the hero needs exactly one
+    stacking context and the pointer light cannot escape the section.
+  */}
+  <div class="hero__backdrop" aria-hidden="true" data-hero-backdrop>
+    <span class="hero__glow"></span>
+    <span class="hero__light" data-hero-light></span>
+    <span class="hero__grain"></span>
+  </div>
 
-    <p class="eyebrow hero__eyebrow" data-reveal>
+  <div class="container hero__inner">
+    {/*
+      Two attributes, two audiences. `data-intro` is read by CSS and declares the
+      from-state; `data-hero-*` is read by the intro module and names the element
+      in the choreography. Keeping them separate means the timeline is written in
+      terms of what things *are* rather than which transform they happen to use,
+      and it keeps the module off the scoped presentational class names.
+    */}
+    <p class="eyebrow hero__eyebrow" data-intro data-hero-eyebrow>
       <span class="eyebrow__index">01</span>
-      {SITE.role}
+      {HERO.eyebrow}
     </p>
 
     {/*
-      The explicit {' '} is load-bearing. The compiler strips whitespace between
-      adjacent elements, which emitted `</span><span>` and made the accessible
-      name read "Gabriele AntonioRicucci" — one run, announced as a single word
-      by a screen reader. The lines are block-level, so the space costs nothing
-      visually but restores the word boundary for assistive technology, for text
-      selection and for copy-paste.
+      Each line is an overflow-clipped block containing a single sliding child —
+      the masked reveal from the brief. The clip is permanent, not a from-state,
+      so a line that wraps at 320px is still clipped correctly and reduced-motion
+      users see the identical typography with no transform.
+
+      The trailing space inside each line is load-bearing, as it was in Phase 1.5:
+      Astro strips whitespace between adjacent elements, and browsers do not
+      reliably insert a word boundary between block-level contributions when
+      computing an accessible name. Without it the heading is announced as one
+      run — "I builddigital products." A trailing space collapses at the end of a
+      line box, so it costs nothing visually.
     */}
     <h1 id="hero-heading" class="display-xl hero__heading">
-      <span class="hero__line" data-hero-line>Gabriele Antonio</span>{' '}
-      <span class="hero__line" data-hero-line>Ricucci</span>
+      {
+        HERO.headline.map((line, index) => (
+          <span class="hero__line">
+            <span class="hero__line-inner" data-intro="line" data-hero-line>
+              {index < lastLine ? `${line} ` : line}
+            </span>
+          </span>
+        ))
+      }
     </h1>
 
-    <p class="lead hero__statement" data-reveal="rise">
-      {SITE.tagline}
+    <p class="lead hero__support" data-intro="rise" data-hero-support>{HERO.support}</p>
+
+    <p class="hero__current" data-intro="rise" data-hero-current>
+      <span class="hero__current-label">{HERO.currentLabel}</span>
+      <span class="hero__current-role">{HERO.currentRole}</span>
     </p>
 
-    <div class="hero__actions" data-reveal-group>
-      <a class="hero__action hero__action--primary" href="#work" data-reveal>
-        Selected work
+    <div class="hero__footer" data-hero-actions>
+      <a class="hero__cta" href={HERO.cta.href} data-intro="rise">
+        <span class="hero__cta-label">{HERO.cta.label}</span>
+        <span class="hero__cta-arrow" aria-hidden="true">↓</span>
       </a>
-      <a class="hero__action" href="#contact" data-reveal>Get in touch</a>
+
+      <ul class="hero__links">
+        {
+          HERO_LINKS.map((link) => (
+            <li>
+              <a
+                class="hero__link"
+                href={link.href}
+                target="_blank"
+                rel="me noopener noreferrer"
+                data-intro="rise"
+              >
+                <span class="hero__link-label">{link.label}</span>
+                <span class="hero__link-arrow" aria-hidden="true">↗</span>
+                <span class="visually-hidden">(opens in a new tab)</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
     </div>
   </div>
-
-  <a class="hero__scroll" href="#what-i-build" aria-label="Scroll to What I Build">
-    <span class="hero__scroll-label" aria-hidden="true">Scroll</span>
-    <span class="hero__scroll-line" aria-hidden="true"></span>
-  </a>
 </section>
 
 <style>
   .hero {
     position: relative;
+    isolation: isolate;
     min-block-size: 100svh;
     display: flex;
     align-items: center;
-    padding-block: calc(var(--header-height) + var(--space-3xl)) var(--space-4xl);
+    padding-block: calc(var(--header-height) + var(--space-2xl)) var(--space-3xl);
     overflow: hidden;
   }
 
+  /* ── Backdrop ───────────────────────────────────────────────────────────── */
+
+  .hero__backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   /*
-   * A very low-contrast radial lift behind the composition. This is the only
-   * gradient in the system and it is almost imperceptible by design — it exists
-   * to stop a large flat navy field reading as dead space on wide screens.
+   * THE OPENING FRAME MUST BE FLAT #0B1626, AND THIS IS A BRAND CONSTRAINT
+   * RATHER THAN A STYLISTIC ONE.
+   *
+   * The monogram has no alpha channel — its deep-navy background is baked into
+   * the file. It composites invisibly onto `--palette-navy-deep` and *only* onto
+   * that colour. The glow lifts the surface behind it toward `--palette-navy-soft`,
+   * which is enough to make the asset's own background read as a distinctly
+   * lighter square around the mark. Measured at 600ms into the sequence, the
+   * edge of that square was plainly visible.
+   *
+   * Fading the atmosphere out from under the mark is the only fix available:
+   * the artwork cannot be given transparency, cannot be knocked out and cannot
+   * be recoloured. Restoring it as the mark dissolves also happens to be the
+   * better cinematography — the frame opens flat and gains depth exactly as the
+   * composition arrives.
+   *
+   * Only for the full sequence. On a repeat visit there is no centred mark, so
+   * there is nothing to protect and the atmosphere is simply present.
    */
-  .hero::before {
-    content: '';
+  :global(html.is-intro-full) .hero__backdrop {
+    opacity: 0;
+  }
+
+  /*
+   * A very low-contrast radial lift behind the composition. Almost imperceptible
+   * by design — it exists to stop a large flat navy field reading as dead space
+   * on wide screens.
+   */
+  .hero__glow {
     position: absolute;
     inset: 0;
     background: radial-gradient(
-      ellipse 80% 60% at 50% 38%,
+      ellipse 80% 60% at 42% 34%,
       var(--palette-navy-soft) 0%,
       transparent 70%
     );
-    pointer-events: none;
-    z-index: -1;
   }
+
+  /*
+   * Pointer light. A fixed-size element carrying a static gradient, moved by
+   * transform only — so tracking the cursor costs a compositor transform per
+   * frame rather than repainting a viewport-sized gradient.
+   *
+   * Positioned at the origin and pulled back by half its own size, so the
+   * translation the module applies is simply the pointer position. Hidden until
+   * `animations/modules/hero-pointer.ts` fades it in, which only happens on a
+   * desktop viewport with a fine pointer and motion enabled.
+   */
+  .hero__light {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 44rem;
+    block-size: 44rem;
+    margin: -22rem 0 0 -22rem;
+    opacity: 0;
+    background: radial-gradient(
+      circle closest-side,
+      color-mix(in srgb, var(--palette-gold) 8%, transparent) 0%,
+      transparent 100%
+    );
+  }
+
+  /*
+   * Grain. A 180px tile of monochrome fractal noise as an inline data URI —
+   * roughly 300 bytes, rasterised once by the engine and then repeated, so it
+   * costs no request and no decode of a large raster.
+   *
+   * It should read as surface, not as texture. If it is noticeable at a glance,
+   * the opacity is wrong.
+   */
+  .hero__grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  /* ── Composition ────────────────────────────────────────────────────────── */
 
   .hero__inner {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-md);
-  }
-
-  .hero__mark {
-    margin-block-end: var(--space-lg);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    row-gap: var(--space-sm);
   }
 
   .hero__eyebrow {
@@ -100,98 +232,217 @@ import { SITE } from '../../consts';
   }
 
   .hero__heading {
-    display: flex;
-    flex-direction: column;
-    margin-block: var(--space-2xs);
+    margin-block: var(--space-2xs) 0;
   }
 
+  /*
+   * The mask. `overflow: hidden` clips the sliding child; the padding gives the
+   * display serif's ascenders and descenders somewhere to go, and the matching
+   * negative margins take that padding back out of the layout so the lines still
+   * sit at their true leading.
+   *
+   * The 115% travel in the intro contract is sized against this: it has to clear
+   * the line's own height *plus* the block-end padding, and it has to do so for a
+   * line that has wrapped onto two rows at 320px as well as a single row at
+   * 1440px. A percentage resolves against the sliding element's own box, so it
+   * scales with the wrap automatically.
+   */
   .hero__line {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.14em 0.12em;
+    margin-block: -0.14em -0.12em;
+  }
+
+  .hero__line-inner {
     display: block;
   }
 
-  .hero__statement {
+  .hero__support {
     max-inline-size: var(--measure-narrow);
-    font-size: var(--text-lg);
+    margin-block-start: var(--space-sm);
     color: var(--color-text);
+  }
+
+  /*
+   * The one piece of gold in the composition, and it is a one-pixel rule. Gold
+   * marks the single most current fact on the page and nothing else.
+   */
+  .hero__current {
+    margin-block-start: var(--space-md);
+    padding-inline-start: var(--space-sm);
+    border-inline-start: var(--border-hairline) solid var(--color-accent-quiet);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xs);
+  }
+
+  .hero__current-label {
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-widest);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .hero__current-role {
+    font-family: var(--font-display);
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    color: var(--color-text-strong);
   }
 
   /* ── Actions ────────────────────────────────────────────────────────────── */
 
-  .hero__actions {
+  .hero__footer {
+    margin-block-start: var(--space-xl);
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-sm) var(--space-lg);
-    margin-block-start: var(--space-lg);
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md) var(--space-xl);
   }
 
-  .hero__action {
+  .hero__links {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-lg);
+  }
+
+  /*
+   * One interaction vocabulary, two variants: a rule that draws in from the
+   * leading edge, and an arrow that moves in the direction the link goes.
+   * `:focus-visible` is listed everywhere `:hover` is, so a keyboard user gets
+   * the same affordance and not merely a focus ring.
+   */
+  .hero__cta,
+  .hero__link {
+    position: relative;
     display: inline-flex;
-    align-items: center;
+    align-items: baseline;
+    gap: var(--space-2xs);
+
     min-block-size: 44px;
     padding-block: var(--space-2xs);
+
     font-size: var(--text-sm);
     letter-spacing: var(--tracking-wide);
     color: var(--color-text-muted);
-    border-block-end: var(--border-hairline) solid var(--color-rule);
-    transition:
-      color var(--duration-fast) var(--ease-out-quart),
-      border-color var(--duration-fast) var(--ease-out-quart);
+    transition: color var(--duration-fast) var(--ease-out-quart);
   }
 
-  .hero__action:hover,
-  .hero__action:focus-visible {
+  .hero__cta {
     color: var(--color-text-strong);
-    border-block-end-color: var(--color-accent);
+    font-size: var(--text-base);
   }
 
-  .hero__action--primary {
-    color: var(--color-text);
-    border-block-end-color: var(--color-accent-quiet);
+  .hero__cta:hover,
+  .hero__cta:focus-visible,
+  .hero__link:hover,
+  .hero__link:focus-visible {
+    color: var(--color-text-strong);
   }
 
-  /* ── Scroll cue ─────────────────────────────────────────────────────────── */
-
-  .hero__scroll {
-    position: absolute;
-    inset-block-end: var(--space-lg);
-    inset-inline-start: 50%;
-    transform: translateX(-50%);
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-2xs);
-    padding: var(--space-2xs);
-    color: var(--color-text-muted);
+  /* The drawn rule. Sits under the label only, not under the arrow. */
+  .hero__cta-label,
+  .hero__link-label {
+    position: relative;
+    padding-block-end: var(--space-3xs);
+    background-image: linear-gradient(var(--color-accent), var(--color-accent));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% var(--border-hairline);
+    transition: background-size var(--duration-base) var(--ease-out-expo);
   }
 
-  .hero__scroll-label {
-    font-size: var(--text-2xs);
-    letter-spacing: var(--tracking-widest);
-    text-transform: uppercase;
+  .hero__cta:hover .hero__cta-label,
+  .hero__cta:focus-visible .hero__cta-label,
+  .hero__link:hover .hero__link-label,
+  .hero__link:focus-visible .hero__link-label {
+    background-size: 100% var(--border-hairline);
   }
 
-  .hero__scroll-line {
-    inline-size: 1px;
-    block-size: var(--space-lg);
-    background: linear-gradient(to bottom, var(--color-accent), transparent);
+  /* A permanent quiet rule under the primary call to action, so it reads as the
+   * primary action before any interaction happens. */
+  .hero__cta .hero__cta-label {
+    background-image: linear-gradient(var(--color-accent-quiet), var(--color-accent-quiet));
+    background-size: 100% var(--border-hairline);
   }
 
-  /* The cue is redundant on touch devices, where scrolling is the default
-   * affordance, and it competes with the actions on short viewports. */
-  @media (max-width: 47.999rem), (max-height: 40rem) {
-    .hero__scroll {
-      display: none;
-    }
+  .hero__cta:hover .hero__cta-label,
+  .hero__cta:focus-visible .hero__cta-label {
+    background-image: linear-gradient(var(--color-accent), var(--color-accent));
   }
+
+  .hero__cta-arrow,
+  .hero__link-arrow {
+    display: inline-block;
+    color: var(--color-accent);
+    transition: transform var(--duration-base) var(--ease-out-expo);
+  }
+
+  .hero__cta:hover .hero__cta-arrow,
+  .hero__cta:focus-visible .hero__cta-arrow {
+    transform: translateY(4px);
+  }
+
+  .hero__link:hover .hero__link-arrow,
+  .hero__link:focus-visible .hero__link-arrow {
+    transform: translate(3px, -3px);
+  }
+
+  /* ── Desktop composition ────────────────────────────────────────────────── */
 
   @media (min-width: 64rem) {
     .hero__inner {
-      gap: var(--space-lg);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--space-md);
     }
 
-    .hero__statement {
-      font-size: var(--text-xl);
+    .hero__eyebrow {
+      grid-column: 1 / span 8;
+    }
+
+    .hero__heading {
+      grid-column: 1 / span 10;
+    }
+
+    /* Pushed into the right half. This single offset is what makes the
+     * composition editorial rather than a stack. */
+    .hero__support {
+      grid-column: 6 / span 6;
+      margin-block-start: var(--space-lg);
+      font-size: var(--text-lg);
+    }
+
+    .hero__current {
+      grid-column: 1 / span 5;
+      margin-block-start: var(--space-lg);
+    }
+
+    .hero__footer {
+      grid-column: 1 / -1;
+      margin-block-start: var(--space-2xl);
+      flex-wrap: nowrap;
+    }
+  }
+
+  /* ── Small screens ──────────────────────────────────────────────────────── */
+
+  /*
+   * Below `sm` the two link groups stop sharing a row: `space-between` on a
+   * wrapped flex line would strand the CTA alone on the first row and push the
+   * external links to opposite edges of the second, which reads as a mistake.
+   */
+  @media (max-width: 30rem) {
+    .hero__footer {
+      justify-content: flex-start;
+      gap: var(--space-sm) var(--space-lg);
+    }
+
+    .hero__links {
+      inline-size: 100%;
+      gap: var(--space-xl);
     }
   }
 </style>
