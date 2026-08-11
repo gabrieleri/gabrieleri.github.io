@@ -274,7 +274,14 @@
   --layout-max: 90rem; /* 1440px — composition ceiling */
   --layout-content: 75rem; /* 1200px — content never exceeds this */
   --layout-text: 46rem; /* 736px prose column */
-  --layout-gutter: clamp(1rem, 0.25rem + 3.2vw, 4rem);
+  /*
+   * The floor is 1.25rem, not 1rem. The fluid term only overtakes it above about
+   * 500px, so this raises the gutter on PHONES ONLY and leaves every tablet and
+   * desktop width byte-identical. 16px of side padding is what made a 320–430px
+   * screen read as a column of text jammed against both edges; 20px is the point
+   * at which the measure starts to look chosen rather than merely fitted.
+   */
+  --layout-gutter: clamp(1.25rem, 0.25rem + 3.2vw, 4rem);
   --grid-gap: clamp(1rem, 0.5rem + 1.4vw, 2rem);
 
   --header-height: 4.25rem;

@@ -152,6 +152,10 @@ body {
   inset-block-start: var(--space-sm);
   inset-inline-start: var(--space-sm);
   z-index: var(--z-skip-link);
+
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
   padding: var(--space-xs) var(--space-md);
 
   background-color: var(--color-ion-fill);

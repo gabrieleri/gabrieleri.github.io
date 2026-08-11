@@ -164,11 +164,21 @@ const isHome = currentPath === '/' || currentPath === '';
 
   /* ── Brand ──────────────────────────────────────────────────────────────── */
 
+  /*
+   * `min-block-size: 44px` and a negative inline margin. The brand's own line box
+   * is 27px tall — a 27px target in the corner of a phone screen, and the one
+   * control every visitor reaches for first. The padding buys the target back
+   * without moving the mark: the negative margin cancels the inline padding, so
+   * the monogram still sits on the gutter.
+   */
   .site-header__brand {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2xs);
     flex: none;
+    min-block-size: 44px;
+    padding-inline: var(--space-2xs);
+    margin-inline-start: calc(var(--space-2xs) * -1);
     color: var(--color-text);
     transition: color var(--duration-fast) var(--ease-settle);
   }

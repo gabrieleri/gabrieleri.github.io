@@ -85,10 +85,18 @@ const act = ACTS.find((entry) => entry.id === 'about')!;
     border-block-start: var(--border-hairline) solid var(--color-rule);
   }
 
+  /*
+   * `--space-lg` rows below the two-column breakpoint, `--space-md` above.
+   *
+   * A stacked row carries three lines where the two-column version carries one,
+   * so the same 24px padding that reads as generous on a desktop reads as
+   * cramped on a phone — the entries run together into a single block. The
+   * spacing is spent where the stacking costs it and reclaimed where it does not.
+   */
   .record__entry {
     display: grid;
-    gap: var(--space-3xs);
-    padding-block: var(--space-md);
+    gap: var(--space-2xs);
+    padding-block: var(--space-lg);
     border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
@@ -121,6 +129,7 @@ const act = ACTS.find((entry) => entry.id === 'about')!;
     .record__entry {
       grid-template-columns: 9rem minmax(0, 1fr);
       gap: var(--space-md);
+      padding-block: var(--space-md);
       align-items: baseline;
     }
   }
@@ -134,8 +143,8 @@ const act = ACTS.find((entry) => entry.id === 'about')!;
 
   .capability {
     display: grid;
-    gap: var(--space-2xs);
-    padding-block: var(--space-md);
+    gap: var(--space-xs);
+    padding-block: var(--space-lg);
     border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
@@ -154,14 +163,22 @@ const act = ACTS.find((entry) => entry.id === 'about')!;
     color: var(--color-text-meta);
   }
 
+  /*
+   * `.eyebrow` sets `line-height: 1`, which is right for the one-word labels it
+   * usually carries and wrong here: this is a six-word line and it wraps on
+   * every phone, where zero leading put the two lines in contact. An eyebrow
+   * that wraps needs leading; an eyebrow that does not is unaffected.
+   */
   .capabilities__note {
-    margin-block-start: var(--space-sm);
+    margin-block-start: var(--space-md);
+    line-height: var(--leading-snug);
   }
 
   @media (min-width: 48rem) {
     .capability {
       grid-template-columns: 12rem minmax(0, 1fr);
       gap: var(--space-md);
+      padding-block: var(--space-md);
       align-items: baseline;
     }
   }

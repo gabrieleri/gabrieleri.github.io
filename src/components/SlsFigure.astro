@@ -294,12 +294,27 @@ import { STRATA } from '../consts';
     border-block-start: var(--border-hairline) solid var(--color-rule-strong);
   }
 
+  /*
+   * THE INDEX COLUMN IS 3.75rem, AND THE NUMBER IS `nowrap`.
+   *
+   * It was 2.5rem. The index sits 1.35rem in to clear the trace rail, which left
+   * about 18px of usable width — and "01" set in mono at `--text-xs` with
+   * `--tracking-index` (0.22em) needs about 21px. So on every viewport below the
+   * 44rem legibility floor, the two digits of every stratum index wrapped onto
+   * separate lines: the figure's own numbering rendered as a vertical column of
+   * single digits, three rows tall, and it was the single most visibly broken
+   * thing on a phone.
+   *
+   * The column is now wide enough with room to spare, and `nowrap` on the
+   * numeral means a future tracking or type-scale change cannot silently
+   * reintroduce the same failure.
+   */
   .sls-stack__item {
     position: relative;
     display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr);
+    grid-template-columns: 3.75rem minmax(0, 1fr);
     gap: var(--space-sm);
-    padding-block: var(--space-md);
+    padding-block: var(--space-lg);
     border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
@@ -336,7 +351,8 @@ import { STRATA } from '../consts';
 
   .sls-stack__index {
     grid-column: 1;
-    padding-inline-start: 1.4rem;
+    padding-inline-start: 1.35rem;
+    white-space: nowrap;
   }
 
   .sls-stack__body {
@@ -355,7 +371,7 @@ import { STRATA } from '../consts';
   }
 
   .sls-stack__text {
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     line-height: var(--leading-normal);
     color: var(--color-text-muted);
   }

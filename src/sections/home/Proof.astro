@@ -235,6 +235,18 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
    * THE FLAGSHIP EXPANSION
    * ═══════════════════════════════════════════════════════════════════════════ */
 
+  /*
+   * THE FACETS ARE A REGISTER ON A PHONE, NOT A STACK OF PARAGRAPHS.
+   *
+   * Label and body were both `--text-sm`, separated only by weight, with 32px
+   * between facets. Stacked in one narrow column that produced four
+   * indistinguishable blocks of 14px text — the densest passage on the page and
+   * the clearest single cause of the "everything is squashed" reading.
+   *
+   * The fix is hierarchy and rhythm rather than size: the label steps up to
+   * reading size, the body keeps its own size but gains a hairline and real
+   * space above it, so each facet is visibly one item in a list of four.
+   */
   .flagship__facets {
     margin-block-start: var(--space-lg);
     display: grid;
@@ -246,12 +258,13 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
   .flagship__facet {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2xs);
+    gap: var(--space-3xs);
   }
 
   .flagship__facet-label {
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     font-weight: var(--weight-semibold);
+    line-height: var(--leading-snug);
     letter-spacing: var(--tracking-tight);
     color: var(--color-text-strong);
   }
@@ -261,6 +274,20 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
     line-height: var(--leading-normal);
     color: var(--color-text-muted);
     max-inline-size: 46ch;
+  }
+
+  /* Below the two-column arrangement the facets carry their own separators, so
+   * four items read as four rather than as one column of prose. */
+  @media (max-width: 47.999rem) {
+    .flagship__facets {
+      gap: 0;
+    }
+
+    .flagship__facet + .flagship__facet {
+      margin-block-start: var(--space-md);
+      padding-block-start: var(--space-md);
+      border-block-start: var(--border-hairline) solid var(--color-rule);
+    }
   }
 
   .flagship__cta {

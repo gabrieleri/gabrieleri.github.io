@@ -250,11 +250,20 @@ body {
  * layout and hugs the text rather than the inline box.
  * ═════════════════════════════════════════════════════════════════════════════ */
 
+/*
+ * `background-origin: content-box` is what makes the rule independent of the
+ * padding. With the default `padding-box` origin, any block padding added to
+ * reach a touch-target size would drag the rule down with it and leave it
+ * floating well below the text. Anchored to the CONTENT box, the rule stays
+ * 0.15em under the baseline whatever padding the call site adds — which is why
+ * the touch rule below can exist at all.
+ */
 .link {
   color: var(--color-text);
   background-image: linear-gradient(var(--color-ion), var(--color-ion));
   background-repeat: no-repeat;
-  background-position: 0 100%;
+  background-origin: content-box;
+  background-position: 0 calc(100% + 0.15em);
   background-size: 100% var(--border-hairline);
   padding-block-end: 0.15em;
   transition:
@@ -268,6 +277,25 @@ body {
 }
 
 /*
+ * TOUCH TARGETS. An inline link in a 14px paragraph is a 17px-tall target, which
+ * is half of what a thumb needs and below the 24px WCAG 2.5.8 floor as well.
+ * Padding takes it to 44px; the negative block margin takes that padding back
+ * out of the paragraph's rhythm, so the line spacing around the link is
+ * unchanged and only the hit area grows.
+ *
+ * The query is a LIST: either a small viewport or a coarse pointer is enough on
+ * its own — a tablet is not narrow, and a narrow window on a desktop is not
+ * touched, and both should get the larger target.
+ */
+@media (max-width: 47.999rem), (pointer: coarse) {
+  .link {
+    display: inline-block;
+    padding-block: 0.8rem 0.95rem;
+    margin-block: -0.8rem -0.8rem;
+  }
+}
+
+/*
  * On a pointer device the rule draws in on hover. On touch — where there is no
  * hover state to discover it with — the rule is simply always there, which is
  * why the retracted state is scoped to `hover: hover` rather than applied
@@ -276,12 +304,12 @@ body {
 @media (hover: hover) {
   .link:not(:focus-visible) {
     background-size: 0% var(--border-hairline);
-    background-position: 100% 100%;
+    background-position: 100% calc(100% + 0.15em);
   }
 
   .link:hover {
     background-size: 100% var(--border-hairline);
-    background-position: 0 100%;
+    background-position: 0 calc(100% + 0.15em);
   }
 }
 
