@@ -13,6 +13,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "icons": "node tools/build-icons.mjs",
     "astro": "astro"
   },
   "dependencies": {

@@ -300,9 +300,16 @@ export const EXIT = {
 /**
  * BRAND ASSET
  *
- * The monogram now ships as a vector (`components/GarMark.astro`), which is
- * trimmed to its own ink box and inherits `currentColor`. The raster monogram is
- * retained only for the favicon set, where a raster is what the format requires.
+ * The monogram ships as a vector (`components/GarMark.astro`), which is trimmed
+ * to its own ink box and inherits `currentColor`. That component is the ONLY
+ * source of the mark anywhere in the project: the favicon and apple-touch-icon
+ * are rasterised from it by `npm run icons`, so there is no second copy of the
+ * artwork that can fall out of step with it.
+ *
+ * `src/assets/brand/gar-monogram.png` is the SUPERSEDED mark — a different
+ * lockup in a different palette — and nothing renders it. It is left in place
+ * rather than deleted because removing a supplied asset is the owner's call, not
+ * this project's; it should not be reintroduced into any surface.
  *
  * The 0.443 canvas ratio that the raster needed does NOT apply to the vector —
  * the SVG has zero padding — which is why no ratio constant survives here.

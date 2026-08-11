@@ -140,9 +140,12 @@ const INTRO_SCRIPT = `(function () {
     <SEO title={title} description={description} noindex={noindex} ogType={ogType} />
 
     {/*
-      Icons are derived from the supplied monogram by cropping away the baked
-      padding of the raster original. The artwork itself is not redrawn or
-      re-proportioned.
+      Icons are GENERATED from the canonical vector — `components/GarMark.astro`
+      — by `npm run icons`, never edited by hand. They previously came from the
+      superseded raster in `src/assets/brand/`, which is a different mark in a
+      different palette, so the tab showed one logo and the site showed another.
+      Re-run the script after any correction to the component; the artwork itself
+      is never redrawn or re-proportioned by it.
     */}
     <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
