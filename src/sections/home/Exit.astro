@@ -32,6 +32,24 @@ import { ACTS, EXIT, EXIT_LINKS, SITE } from '../../consts';
 import Act from '../../components/Act.astro';
 
 const act = ACTS.find((entry) => entry.id === 'contact')!;
+
+/**
+ * Split an address at its `@` so that a row too narrow to hold it breaks THERE.
+ *
+ * At 320px the address overruns the row by a single character, and a browser
+ * left to its own devices breaks it wherever it runs out of room — which put one
+ * letter alone on the second line. A `<wbr>` at the `@` gives it a break
+ * opportunity it prefers, so the fallback is `local-part` / `@domain`: two lines
+ * that both read as parts of an address.
+ *
+ * `<wbr>` is an empty element. It contributes nothing to `textContent`, nothing
+ * to the accessible name and nothing to a copied selection, so the address a
+ * visitor copies is still the address.
+ */
+function splitAtSign(value: string): [string, string] {
+  const at = value.indexOf('@');
+  return at === -1 ? [value, ''] : [value.slice(0, at), value.slice(at)];
+}
 ---
 
 <Act act={act}>
@@ -47,9 +65,16 @@ const act = ACTS.find((entry) => entry.id === 'contact')!;
             target={entry.external ? '_blank' : undefined}
             rel={entry.external ? 'me noopener noreferrer' : undefined}
           >
-            <span class="exit__label">{entry.label}</span>
-            <span class="exit__value">
-              {entry.value}
+            {/*
+              The trailing space is load-bearing, exactly as it is in the identity
+              wordmark: without it the accessible name runs together as
+              "Emailgabriele…" rather than as two words.
+            */}
+            <span class="exit__label">{entry.label} </span>
+            <span class:list={['exit__value', `exit__value--${entry.kind}`]}>
+              {/* One line, deliberately: a newline inside this expression would
+                  put a space inside the address. */}
+              {entry.kind === 'address' ? <Fragment>{splitAtSign(entry.value)[0]}<wbr />{splitAtSign(entry.value)[1]}</Fragment> : entry.value}
               <span class="exit__arrow" aria-hidden="true">→</span>
             </span>
             {entry.external && <span class="visually-hidden">(opens in a new tab)</span>}
@@ -87,14 +112,30 @@ const act = ACTS.find((entry) => entry.id === 'contact')!;
     border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
+  /*
+   * The row STACKS by default and only becomes a two-column line once there is
+   * room for one. The email address is 32 characters of mono; beside a 28px
+   * display label on a 320px screen there is no arrangement of the two that is
+   * not a compromise, and shrinking the address to make it fit would be the
+   * wrong one — it is the single most important string in the act.
+   */
   .exit__link {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-md);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3xs);
     padding-block: var(--space-md);
     color: var(--color-text);
     transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  @media (min-width: 34rem) {
+    .exit__link {
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
   }
 
   .exit__link:hover,
@@ -121,6 +162,7 @@ const act = ACTS.find((entry) => entry.id === 'contact')!;
     align-items: baseline;
     gap: var(--space-2xs);
     flex: none;
+    max-inline-size: 100%;
 
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
@@ -128,6 +170,41 @@ const act = ACTS.find((entry) => entry.id === 'contact')!;
     text-transform: uppercase;
     color: var(--color-text-meta);
     transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  /*
+   * AN ADDRESS IS DATA, NOT METADATA.
+   *
+   * It keeps the mono face — it is a machine-readable string — but drops the
+   * uppercase transform and the metadata tracking, because both misrepresent it:
+   * an address is not written in capitals, and 0.14em of tracking makes a
+   * 32-character string read as a label rather than as something to copy. It is
+   * also set at reading size and in the body text colour, since this is the one
+   * value on the page a visitor may need to transcribe by hand.
+   */
+  /*
+   * `display: block`, NOT the inherited `inline-flex`.
+   *
+   * As a flex container the address and the arrow are two flex items, and an
+   * address is a single unbreakable token: at 320px it exceeded the row by four
+   * pixels, and the flex line-breaking that followed chopped it into four lines
+   * rather than two. As a block it is ordinary text with an inline arrow after
+   * it, so the browser breaks it once, where it has to.
+   */
+  .exit__value--address {
+    display: block;
+    font-size: var(--text-sm);
+    letter-spacing: var(--tracking-normal);
+    text-transform: none;
+    color: var(--color-text);
+    /* `break-word`, not `anywhere`: the address should break only when it
+     * genuinely does not fit, and `anywhere` also drives min-content sizing to a
+     * single character, which is what invites the shredding above. */
+    overflow-wrap: break-word;
+  }
+
+  .exit__value--address .exit__arrow {
+    margin-inline-start: var(--space-2xs);
   }
 
   .exit__link:hover .exit__value,

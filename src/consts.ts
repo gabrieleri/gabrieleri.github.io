@@ -286,11 +286,37 @@ export const CAPABILITIES = [
  * Three rows, not a form. A form implies a queue; three rows imply a direct line.
  * Email is first and is set one type step larger, because it is the one that
  * actually reaches a person.
+ *
+ * THE EMAIL ROW SHOWS THE ADDRESS. THIS IS NOT COSMETIC.
+ *
+ * `mailto:` is a request that the operating system hand the click to a mail
+ * client. Where no client is registered — a desktop browser with no mail app, a
+ * phone with no account configured, a locked-down machine — the browser
+ * correctly does nothing at all, and a row reading "Email · Primary" then gives
+ * the reader no address, no feedback and no way to tell a dead link from a
+ * working one. The row previously read exactly that way.
+ *
+ * Rendering the address AS the row's value fixes it at the only layer that
+ * cannot fail: the address is on the page, selectable and copyable, whether or
+ * not the protocol handler exists, whether or not scripting is available. The
+ * `mailto:` href is unchanged and still does the right thing where a handler is
+ * registered.
+ *
+ * `kind` tells the component which of the two typographic treatments a value
+ * takes: an `address` is real data and is set in mono at reading size in its own
+ * case, while a `label` is metadata and takes the uppercase, wide-tracked
+ * treatment. Uppercasing an email address would misrepresent it.
  */
 export const EXIT_LINKS = [
-  { label: 'Email', value: 'Primary', href: `mailto:${CONTACT.email}`, external: false },
-  { label: 'LinkedIn', value: 'Profile', href: CONTACT.linkedin, external: true },
-  { label: 'GitHub', value: 'Code', href: CONTACT.github, external: true },
+  {
+    label: 'Email',
+    value: CONTACT.email,
+    kind: 'address',
+    href: `mailto:${CONTACT.email}`,
+    external: false,
+  },
+  { label: 'LinkedIn', value: 'Profile', kind: 'label', href: CONTACT.linkedin, external: true },
+  { label: 'GitHub', value: 'Code', kind: 'label', href: CONTACT.github, external: true },
 ] as const;
 
 export const EXIT = {
