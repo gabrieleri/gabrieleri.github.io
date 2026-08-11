@@ -1,54 +1,64 @@
 # gabrieleri.github.io
 
-Personal portfolio of **Gabriele Antonio Ricucci** — Computer Engineering student and software developer.
+Personal portfolio of **Gabriele Ricucci** — software engineer, working across mobile, backend and web.
 
-Built as a static site with [Astro](https://astro.build), TypeScript and GSAP, deployed to GitHub Pages.
+Astro · TypeScript · GSAP · GitHub Pages. No UI framework, no CSS framework, no runtime dependency beyond GSAP.
 
 ---
 
 ## Quick start
 
-Node is pinned by [`.node-version`](.node-version) (currently 24.19.0). With [fnm](https://github.com/Schniz/fnm) installed, `fnm use` picks it up automatically.
-
 ```bash
 npm install
-npm run dev      # dev server at http://localhost:4321
-npm run check    # astro check — TypeScript + Astro diagnostics
-npm run build    # static output to dist/
-npm run preview  # serve dist/ locally
+npm run dev        # http://localhost:4321
+npm run check      # astro check — type errors fail CI
+npm run build      # static output into dist/
+npm run preview    # serve the built output
 ```
 
-`npm run check` is the type gate and runs in CI before every deploy.
+Node 22.12+ (pinned in `.node-version`, which CI reads so the two cannot drift).
 
 ---
 
 ## Core principle: HTML-first, animation-enhanced
 
-Every piece of content is readable and navigable **before** any JavaScript runs. Motion is an enhancement layered on top of a complete document, never a prerequisite for seeing it.
+**Content is fully visible by default. Motion is what hides it — never the other way round.**
 
-This is enforced by an explicit contract rather than left to convention:
+An element marked `[data-reveal]` renders at its final opacity and position in plain CSS. It is only hidden when *both* of the following are true:
 
-1. `src/layouts/BaseLayout.astro` contains one tiny inline script that stamps `class="js"` onto `<html>` **before first paint**.
-2. `src/styles/base.css` hides animation from-states *only* under that class:
+1. `<html>` carries `.js`, stamped by an inline `<head>` script that runs before first paint, and
+2. the reader has not asked for reduced motion.
 
-   ```css
-   .js [data-reveal] { opacity: 0; }
-   .js [data-reveal='rise'] { transform: translate3d(0, var(--motion-rise), 0); }
-   ```
-
-3. `src/animations/modules/reveal.ts` is what animates those elements back to visible.
-
-The consequences are deliberate:
+Consequences, all intentional:
 
 | Situation | Result |
 | --- | --- |
-| No JS / JS fails / bundle blocked | `.js` is never added, nothing is ever hidden, full content renders |
-| GSAP fails but `.js` was set | A 2000 ms safety net in `reveal.ts` force-reveals anything still hidden in view |
-| GSAP fails but the intro was armed | A 3000 ms watchdog in the inline `INTRO_SCRIPT` strips every intro from-state |
-| `prefers-reduced-motion: reduce` | CSS overrides the from-state to `opacity: 1; transform: none`, and motion modules are gated out |
-| Print | From-states are reset, chrome is stripped |
+| No JavaScript | Everything readable. Nothing to un-hide. |
+| JS fails to load, or the GSAP chunk 404s | Same. |
+| `prefers-reduced-motion: reduce` | Same, with no layout jump. |
+| JS present, motion allowed | Elements start hidden with no flash, because the class is applied pre-paint. |
 
-**Never invert this** by hiding elements unconditionally and revealing them in JS — that makes content dependent on a script succeeding.
+The same inversion governs every sequence, not just reveals. The aperture in the identity act rests **open** and is only closed by a CSS rule scoped to the exact capability gate where the scrubbed version can run. The exit signature rests **resolved**. The system figure rests **assembled**. In each case the state that carries the meaning is the state you get when everything fails.
+
+This is the rule to check any new work against: *if this module never runs, is the page still complete?*
+
+---
+
+## The composition: five acts
+
+The homepage is one composition in five movements, not a stack of sections.
+
+| | Act | Id | Carries |
+| --- | --- | --- | --- |
+| 01 | Identity | `#identity` | The `<h1>`, and the aperture admitting the flagship |
+| 02 | Proof | `#work` | The work register, and the flagship expanded |
+| 03 | Depth | `#system` | Surface → Logic → System |
+| 04 | Person | `#about` | The record, and what the work consists of |
+| 05 | Exit | `#contact` | Three ways to make contact, and the signature |
+
+`ACTS` in `src/consts.ts` is the single source of truth for their ids, numbering and titles. It drives the masthead navigation, the mobile Act Index and the scroll spy, so a renamed act cannot leave a stale label anywhere.
+
+**The work register is a register, not a grid.** One row today, N rows later, and never an empty slot. A three-column card grid with one filled cell reads as an unfinished portfolio; a register with one entry reads as a decision to cover one project properly.
 
 ---
 
@@ -57,222 +67,276 @@ The consequences are deliberate:
 ```
 src/
 ├── animations/
-│   ├── core/          # gsap bootstrap, motion tokens, types, module registry
-│   ├── modules/       # one file per animation behaviour
-│   └── index.ts       # entry — registers the module list and boots
-├── assets/brand/      # the GAR monogram (never modified)
-├── components/        # BrandMark, BrandIntro, Header, Footer, Section, SEO, SkipLink
-├── layouts/           # BaseLayout — the document shell
-├── pages/             # index, 404, work/fantayoupong
-├── sections/home/     # one file per homepage section (01–10)
-├── styles/            # tokens → reset → typography → base → utilities
-└── consts.ts          # site metadata, nav links, section manifest
+│   ├── core/          gsap bootstrap, module registry, motion tokens, types
+│   └── modules/       one file per behaviour
+├── components/        Act, ActIndex, GarMark, Header, Footer, SEO, SkipLink,
+│                      SlsFigure, ThemeToggle
+├── layouts/           BaseLayout — the document shell
+├── pages/             index, 404, work/fantayoupong
+├── sections/home/     Identity, Proof, Depth, Person, Exit
+├── styles/            fonts, tokens, reset, typography, base, utilities
+└── consts.ts          identity, acts, and every piece of page content
+docs/
+└── palette-archive.md the closed palette exploration, recorded exactly
+tools/
+└── subset-fonts.py    run by hand, not by CI — see Typography
 ```
 
-Path aliases (`@components/*`, `@animations/*`, `@styles/*`, …) are declared in `tsconfig.json`.
-
-### Why sections are separate files
-
-`src/pages/index.astro` is a pure manifest — it imports ten section components in order and contains no markup, styles or animation of its own. Each section owns its own layout and scoped CSS, so a section can be reordered, removed or re-skinned without touching anything else.
+Acts are separate files because each owns a genuinely different composition. `pages/index.astro` is a manifest with no styling and no animation logic, which is what makes the narrative order legible at a glance.
 
 ---
 
 ## Design tokens
 
-`src/styles/tokens.css` is the single source of truth, organised in nine numbered sections: raw palette → semantic aliases → typography → spacing → layout → motion → borders → z-index → brand geometry.
+`src/styles/tokens.css` is the single source of truth. Nothing may hard-code a colour, duration, easing curve or spacing value.
 
-Components reference **semantic** tokens (`--color-text-muted`), never raw palette values (`--palette-ivory-muted`). Re-theming means editing the alias layer only.
+Components reference **semantic** tokens (`--color-text-muted`), never the raw theme values (`--a-light-text-muted`). Re-theming happens at the alias layer only.
+
+### Colour: palette A, Frost / Violet
+
+Light is the default theme; dark is the supported secondary. The palette exploration is **closed** — see `docs/palette-archive.md`, which records palette A exactly, preserves palette L verbatim in case it is ever adopted, and notes C as a dormant concept with no token set.
 
 ```
-Deep navy   #0B1626      Ivory        #F5EDE6
-Soft navy   #101D2E      Muted ivory  #CFC7BF
-Gold accent #C29A63      White        #FFFFFF
+LIGHT                          DARK
+surface      #F4F6FA           surface      #0D0F13
+text         #191F2A           text         #E7EAEF
+text-muted   #454F5F           text-muted   #A6ADB9
+accent       #5A34CE           accent       #A98CFF
 ```
 
-Measured contrast against deep navy: body text **14.9:1**, muted text **10.2:1**, gold accent **6.6:1** — all above WCAG AA. Gold is reserved for small accents (eyebrow indices, rules, focus rings) and never carries body copy.
+**The accent is a signal, never a surface.** No large fills, nothing behind body text, and it is never the *only* indicator of a state — it always arrives with a rule, a weight step or a positional shift, so every state survives greyscale. Against the muted text colour the accent measures about 1.1:1 in greyscale, which is to say invisible; that is why the rule exists.
 
-Type is a fluid `clamp()` scale (`--text-2xs` … `--text-6xl`). Heading **level** and heading **size** are deliberately decoupled: semantics come from `<h1>`/`<h2>`, size comes from a `.display-*` class, so correct document outline never fights visual hierarchy.
+Two line tokens with different obligations: `--color-rule` is decorative and has no contrast floor, while `--color-rule-ui` is the only visible boundary of interactive controls and is therefore held at ≥ 3:1 per WCAG 1.4.11. Do not swap one for the other to quieten a control.
+
+### Themes
+
+Selected by either signal, in this order of authority:
+
+1. an explicit `data-theme` on `<html>`, stamped pre-paint from `localStorage`
+2. otherwise `prefers-color-scheme`, entirely in CSS
+
+The stored preference has three states — `light`, `dark`, or **absent**. Absent means "follow the system", which is where a reader who has never touched the control stays, including when their system flips at sunset. With no JavaScript at all there is no control and no stored value, so rule 2 applies and a dark-preferring reader still gets the dark theme. The toggle adds an override, not the capability.
 
 ### Motion tokens are mirrored
 
-`src/animations/core/tokens.ts` mirrors the CSS motion values in seconds and maps the house cubic-béziers to GSAP's named eases (`--ease-out-expo` ↔ `'expo.out'`). CSS transitions and GSAP tweens therefore share one vocabulary. **Change both files together.**
+The motion section of `tokens.css` is duplicated in `src/animations/core/tokens.ts`, because CSS needs milliseconds and cubic-bezier strings while GSAP needs seconds and registered eases. Change one, change the other.
+
+The five easing curves are registered as `CustomEase` from the *same control points* the stylesheet uses, so a CSS hover transition and a GSAP tween of the same verb are genuinely identical rather than merely similar. GSAP's built-in named eases are deliberately not used: `expo.out` is close to `cubic-bezier(0.16, 1, 0.3, 1)` but not equal to it, and "close" is exactly what makes a hover state and a scripted reveal feel like two different systems.
+
+---
+
+## Typography
+
+**Archivo** in two cuts, plus **JetBrains Mono** for genuine technical metadata. All three are self-hosted and subset — there is no `fonts.googleapis.com` link anywhere, and there must not be.
+
+The system's primary signal is **width contrast**: display sets at 82% width, body at 100%. That ships as two separate CSS families rather than one variable font with a live `wdth` axis, because the axis is never animated and pinning it more than halves the payload.
+
+| File | Axes | Size |
+| --- | --- | --- |
+| `archivo-body.woff2` | `wght 400–800`, `wdth` pinned 100 | 26.6 kB |
+| `archivo-display.woff2` | `wght 700–800`, `wdth` pinned **82** | 19.2 kB |
+| `jetbrains-mono.woff2` | `wght 400–500` | 22.7 kB |
+
+`--font-display` **is** the 82% instance, so a rule using it must not also set `font-stretch` — the axis no longer exists in that file.
+
+`tools/subset-fonts.py` regenerates all three. **It is not a build step**: the pipeline is Node-only and adding Python to CI to reproduce byte-identical files on every deploy would be a dependency with no payoff. The `.woff2` files are committed as source assets, with provenance and licences in `public/fonts/`.
+
+**Mono is restricted** to register indices, status labels, act-index numerals, figure node labels and eyebrows. It is forbidden in headings, body copy, navigation labels, buttons and any sentence longer than about six words. It is metadata, not developer costume.
+
+Fallback faces are metric-matched from measured values (Archivo's x-height/em is 0.5260 against Arial's 0.5186, giving `size-adjust: 101.4%`), which is why the webfont swap costs zero layout shift.
 
 ---
 
 ## Animation architecture
 
-No GSAP code lives in `.astro` files. Every behaviour is a typed module:
+Every module implements one interface and is built inside a single `gsap.matchMedia()`. That buys three things:
 
-```ts
-interface AnimationModule {
-  id: string;
-  selector?: string;              // skip entirely if nothing matches
-  requires?: MotionCondition[];   // defaults to ['motionOk']
-  setup(env: MotionEnv): (() => void) | void;   // returns optional teardown
-}
-```
+1. Modules run only when their media conditions match.
+2. When conditions stop matching — a resize across 1024 px, or the reader enabling reduced motion *while the page is open* — every tween, ScrollTrigger and inline style GSAP applied is reverted.
+3. Elements return to their CSS-defined state, which per the motion contract is the fully visible one.
 
-`src/animations/core/registry.ts` builds **one** `gsap.matchMedia()` for the whole page and registers every module inside it. That gives:
+That third point is why reduced motion is safe to toggle live: reverting can never strand content hidden.
 
-- **Media gating for free** — a module declaring `requires: ['isDesktop']` is set up on entering that range and automatically reverted on leaving it.
-- **Automatic reduced-motion handling** — the default `['motionOk']` requirement means a module simply never runs under `prefers-reduced-motion: reduce`, and any inline styles it wrote are reverted.
-- **Fault isolation** — each `setup()` is wrapped in try/catch, so one broken module cannot take down the page. Errors surface in the dev console only.
+### The motion budget is full
 
-`src/animations/core/gsap.ts` is the **only** place plugins are registered. GSAP 3.13+ made the former Club plugins free, so there is no auth token or private registry to configure in CI.
+Three memorable moments, in descending volume, and no more. Anything new has to **displace** one of them, not join them. Complexity comes from orchestration — overlapping phases, shared curves, one moment rhyming with another — never from adding a fourth thing that moves.
 
-### Adding an animation
+| | Moment | Module | Behaviour |
+| --- | --- | --- | --- |
+| 1 | Identity → FantaYouPong | `aperture` | Scrubbed by scroll |
+| 2 | Surface → Logic → System | `depth` | Plays once |
+| 3 | The exit settle | `signature` | One traversal |
 
-1. Create `src/animations/modules/<name>.ts` exporting an `AnimationModule`.
-2. Add a `data-*` hook to the markup and document the contract in the module's header comment.
-3. Register it in the `MODULES` array in `src/animations/index.ts`.
+Everything else is foundational: `reveal` is load-bearing for content visibility, `header` and `act-spy` are orientation affordances that run *even under reduced motion*, and `intro` is the opening.
 
-Never call `clearProps` on a `[data-reveal]` element — it would restore the hidden from-state.
+### Both budgeted pins are unspent
+
+The approved direction allowed a 160vh pinned hero for moment 1 and a 180vh pin for moment 2. Neither is taken.
+
+For the aperture, a pin would capture more than a viewport and a half of scrolling on the reader's very first interaction with the site, and the unpinned version says the same thing in the same order while they keep control of the page. The moment completes within the first 40% of a viewport of scrolling, so the peak lands while the hero is still substantially on screen.
+
+For the system figure, playing once also guarantees something a scrub cannot: a reader who stops anywhere lands on a **complete** diagram rather than a half-drawn one. The figure is an explanation, and a half-drawn explanation is just wrong.
+
+Native scroll is preserved throughout. Nothing on this site captures the wheel.
+
+### Adding a module
+
+Create the file under `src/animations/modules/`, export an `AnimationModule`, import it in `src/animations/index.ts` and append it to `MODULES`. Nothing else changes. Declare a `selector` so the module is skipped entirely on pages that do not contain its targets, and declare `requires` if it needs conditions beyond `motionOk`.
 
 ### The opening sequence
 
-The homepage runs one continuous GAR → hero timeline, owned by `src/animations/modules/intro.ts`. It is gated by its own contract rather than by `.js`, because it hides the `<h1>` and must never run twice:
+There is **no preloader**. An earlier iteration opened with a centred monogram over an empty field, held, then handed off — which is a preloader with a brand on it: it delays the content, it needs a skip affordance, and on a repeat visit it is purely a tax. The introduction is now compressed into the identity act itself, which assembles in place, in reading order, from real content.
 
-| `<html>` class | When | Behaviour |
-| --- | --- | --- |
-| `is-intro is-intro-full` | First homepage load of a session | Centred mask reveal, hold, cross-fade handoff to the header, staggered hero — ~2.5 s |
-| `is-intro is-intro-short` | Any later homepage load in the session | No centred mark, same reveal vocabulary on a compressed clock — ~0.5 s |
-| *(none)* | `prefers-reduced-motion: reduce`, or no JS | Nothing is ever hidden; the hero is simply there |
-
-The mode is chosen **pre-paint** by an inline script in `BaseLayout.astro` (`INTRO_SCRIPT`), which also owns a 3 s watchdog. That script is inline and unbundled, so it cannot 404 — which is the only reason it is safe to hide the `<h1>` at all. If the GSAP chunk never arrives, the watchdog strips every from-state and the hero appears.
-
-Two traps worth knowing before touching this code:
-
-- **`yPercent` does not replace a parsed `y`.** GSAP seeds a tween from the computed matrix, so a CSS from-state of `translate3d(0, 115%, 0)` is read back as `y: 90.8px`. Declaring `yPercent: 115` adds a *second* offset, and animating only `yPercent` back to 0 leaves the element displaced — at `opacity: 1`, so it passes every "is anything still hidden?" check while being invisible. The line tweens set `y: 0` explicitly.
-- **The centred mark needs a flat `#0b1626` field.** The asset has no alpha, so the hero's radial glow makes its baked background read as a lighter square. `.hero__backdrop` is held at `opacity: 0` for the full sequence and fades in as the mark dissolves.
-
-Because every module lives in one `matchMedia()`, crossing any breakpoint tears them all down and rebuilds them. A scroll reveal wants that; an introduction does not, so `intro.ts` keeps module-level `consumed` state and makes the second setup a no-op. Its teardown clears inline styles **before** releasing the classes — the other order strands the hero at whatever frame it had reached.
+It is armed pre-paint by an inline script that also owns a **watchdog**: three seconds after arming, if `modules/intro.ts` has not claimed the sequence, every from-state is stripped. That script is emitted verbatim into the document and cannot 404, which is the only reason it is safe to hide an `<h1>` at all.
 
 ---
 
 ## The brand mark
 
-The GAR monogram is an **official brand asset and is never modified** — not redrawn, re-lettered, re-proportioned or reconstructed in markup. Astro's image pipeline only re-encodes and resizes it.
+`src/components/GarMark.astro` renders the monogram as vector. **Every coordinate is byte-identical to the delivered source.** What changed is the container contract:
 
-Two properties of the source file drive `src/components/BrandMark.astro`:
+1. **The 1.500× vertical stretch.** The source declares a viewBox of ratio 0.937 but `width`/`height` of ratio 0.625, then sets `preserveAspectRatio="none"` so the contradiction renders as distortion rather than being corrected — exactly 1.536 / 1.024 = 1.500. No CSS sizing can undo this, because `preserveAspectRatio="none"` discards the aspect information before CSS sees it. Dropping the contradictory dimensions and the override restores the true proportion; the viewBox is kept exactly as delivered, because it is already precisely the ink box.
+2. **The fill could not be themed.** A `<linearGradient>` with a single stop renders as a flat immovable colour. Replaced with `currentColor` — the same flat fill, expressed so one file serves both themes.
+3. **`<title>dentro</title>`** — editor residue that screen readers announced as the mark's name. Removed.
 
-1. **No alpha channel.** Its baked background is `#0B1626` — byte-identical to `--palette-navy-deep` — so it composites invisibly on navy and would render as a navy rectangle on ivory or gold. The required `surface` prop makes that constraint explicit at every call site.
-2. **~28 % baked padding.** The visible mark is `0.443` of the canvas (`--brand-mark-ratio`). The `size` prop refers to the *visible mark*, which is what a designer means; the component scales the canvas by `1/0.443` inside an overflow-clipped box to honour it.
+The component takes a **block size only**; the inline size is derived from the true ratio, so no call site can reintroduce the stretch by passing mismatched dimensions.
 
-Centring uses absolute positioning plus a 50 % `translate`, **not** grid or flex centring: both `place-items: center` and `margin: auto` apply *safe* alignment to an item larger than its container, snapping it to the start edge and framing the empty corner of the padded canvas instead of the mark. `translate` is used rather than `transform` so animation modules can drive `transform` freely.
+The three paths carry stable geometric ids (`gar-mass`, `gar-shoulder`, `gar-spur`) — named from a measured render, *not* as G/A/R, because the file does not separate the letters that way. This makes per-part motion available without reconstructing any letterform.
 
-Until a transparent or vector source exists, the mark may only be animated **as a complete asset** — masking, clipping, opacity, scale, translation. The G, A and R are not animated independently.
+**The mark has zero enclosed counters.** Flood-filling a render from the border reaches every non-ink pixel: the G's mouth connects its interior to the outside. There is nothing to look *through*, and the largest disc that fits inside is about 32% of the mark's width. Anything that tries to place content "inside" the monogram will not work — the aperture unit in `utilities.css` is the motif that carries that idea instead, and it is not the logo.
+
+The raster monogram survives only as the favicon set, where a raster is what the format requires.
+
+---
+
+## Layout
+
+**The wrap** caps content at 1200 px and never wider. At 1920 the content is identical to 1440 and the extra 720 px goes to the margins and the field. The failure this prevents is content that keeps growing with the viewport until paragraphs run to 110 characters and the composition stops having a centre.
+
+**The spine** is a persistent left rail holding act numbers and structural labels, so every act begins from the same alignment anchor. Below 1024 px it collapses and its content becomes an inline prefix above the title — it never becomes a narrow squeezed column, because a 4 rem rail at tablet width starves the content and reads as a bug rather than as a system.
+
+Three switches, and only three:
+
+- **44 rem** — the system figure swaps its stacked interpretation for the horizontal one. A *legibility floor*, established by looking at the figure, not a device width.
+- **48 rem** — inline navigation appears; the Act Index retires.
+- **64 rem** — the spine appears and the identity act becomes two columns.
+
+Act boundaries are marked by a hairline, not by alternating background colours. Bands are reserved for the rare act that must feel like a different room.
+
+### Horizontal overflow
+
+`body` uses `overflow-x: clip`, never `hidden`. `hidden` creates a scroll container, which silently breaks `position: sticky` and scroll-driven animation in several engines.
+
+That rule is a **backstop, not a fix**. The one intentional exception is the identity act's substrate, which is oversized and cropped by its *own* clipping container. The distinction is the whole discipline here: a crop inside an element that clips is a technique; an element escaping to the viewport is a bug, and the body rule would hide it rather than solve it.
+
+Text never goes inside the thing that gets cropped — a lesson learned the direct way, when the flagship's name was nested in the oversized substrate and got sliced mid-word by the very clip protecting the layout.
 
 ---
 
 ## Accessibility
 
-- Semantic landmarks: `<header>`, `<main>`, `<nav aria-label>`, `<footer>`; one `<h1>` and nine `<h2>` on the homepage.
-- Skip-to-content link, visible 2 px gold focus ring at 3 px offset on `:focus-visible`.
-- The mobile nav button ships with the `hidden` attribute and is un-hidden by script, so a no-JS user never meets a dead control — they get a plain wrapped list instead.
-- The collapsed nav panel is `visibility: hidden`, keeping its links out of the tab order; Escape closes it and returns focus to the toggle.
-- The header never retracts while it contains focus.
-- Decorative images carry `alt=""` and `aria-hidden`.
+Target: WCAG 2.2 AA.
 
-### The masthead sheds text rather than wrapping
+- Skip link is the first focusable element; a visible 2 px focus ring at 3 px offset on `:focus-visible`, and `outline: none` appears nowhere except on the programmatically-focused `<main>`.
+- One `<h1>`, correct heading nesting, landmarks with unique accessible names.
+- Heading *level* is decoupled from heading *size*: use the element the outline requires, then a `.display-*` class for the size.
+- No hover-only essential content. Every hover affordance has a `:focus-visible` twin, and on touch — where there is no hover to discover it with — the affordance is simply permanent.
+- Reduced motion is real: token durations collapse, from-states are undone, the ambient loop stops, and on the JS side timelines are only *built* under `no-preference`.
 
-The header has four things to place — monogram, wordmark (~175 px), role line (~380 px) and either the inline navigation or the disclosure button — and below `lg` they do not all fit. Rather than let the row break in two, the text leaves in the order it can be spared, on breakpoints the project already uses:
+### The Act Index is a native `<dialog>`
 
-| Viewport | Composition |
-| --- | --- |
-| ≥ 64rem | `GAR · name · role` … `Work About Experience Contact` |
-| 36–64rem | `GAR · name` … `MENU` (or the nav, from 48rem) |
-| < 36rem | `GAR` … `MENU` |
+`showModal()` supplies a real focus trap, Escape handling at the right point in the event order, genuine inertness of the rest of the document (not merely a scrim over it), and the top layer — four things that are laborious and easy to get subtly wrong by hand.
 
-The wordmark is **collapsed, not deleted**. `display: none` would strip it from the link's accessible name as well, leaving a home link announced as "— home"; taking it out of flow with the `visually-hidden` geometry keeps the name at "Gabriele Antonio Ricucci — home" while the visible label reduces to the mark alone. WCAG 2.5.3 stops binding once no visible text label remains, and the accessible name is still exactly what a speech-input user would say. The mark holds its 34 px rendered size at every width — nothing is scaled to fit.
+Focus restoration is also the platform's, with one addition: the close handler calls `.focus()` on the trigger explicitly, because Escape-to-close restores focus to `<body>` in some engines, which drops a keyboard reader at the top of the document.
 
-### Mobile nav uses clip-path, not the grid accordion
+A `<dialog>` without `open` is `display: none`, which is exactly why it is **not** the only way to reach the destinations. Below 48 rem the masthead's own navigation list stays visible whenever `.js` is absent. Nothing is ever hidden from a reader who lacks the script that would reveal it.
 
-The panel is revealed with `clip-path: inset(0 0 100% 0)` → `inset(0)` rather than the usual `grid-template-rows: 0fr → 1fr` technique. That technique needs the flexible track to resolve to the item's max-content contribution; inside this absolutely-positioned container the available space is indefinite, so `1fr` resolves to the track's *base size*, which the child's `overflow: hidden` floors at zero. Measured in Chrome, computed `grid-template-rows` stayed at `8px` in **both** states and the panel never opened. Percentage insets resolve against the panel's own border box, so the clip-path reveal tracks real content height with no magic numbers and runs on the compositor.
+On a short viewport — a phone in landscape — the panel is a different composition rather than the same one squashed: padding collapses, rows tighten, titles drop a step, and the list scrolls rather than clipping the last acts.
+
+### `aria-current="location"`, not `"page"`
+
+The scroll spy marks positions *within* the current document, not separate pages. `page` is reserved for the masthead's home link, which really does point at the page you are on. Using `page` for both would tell a screen-reader user that four different links are all the current page.
+
+The current act is derived from scroll position on every update — the last act whose top has passed a reading line a third of the way down the viewport — rather than accumulated from enter/leave events. Events can be missed on a fast scroll or a fragment jump, and a missed event leaves the wrong item marked indefinitely.
 
 ---
 
-## SEO
+## SEO and identity
 
-`src/components/SEO.astro` emits title, description, canonical, Open Graph, Twitter card, `theme-color` and Person JSON-LD. The structured data contains **only verifiable facts** — name, URL, job title, GitHub profile.
+`src/components/SEO.astro` emits title, description, canonical, Open Graph, Twitter card, `color-scheme`, `theme-color` and Person JSON-LD containing only verifiable facts.
 
-`@astrojs/sitemap` generates `sitemap-index.xml` at build time (zero runtime cost) and excludes `/404`. `public/robots.txt` points at it.
+**Public identity is `Gabriele Ricucci`** and that is the only form that appears in any rendered surface, title, structured-data field or Open Graph tag. `SITE.legalName` exists in `consts.ts` as private context and must not be introduced into public branding without an explicit instruction to do so for a formal or legal purpose. The contact address is a factual endpoint and is exempt — redacting it would break the only direct way to reach a person.
 
-No `og:image` ships yet — see *Known gaps*.
+No `og:image` ships. A missing one is better than a cropped monogram that looks accidental.
 
 ---
 
 ## Deployment
 
-Pushing to `main` triggers `.github/workflows/deploy.yml`: checkout → Node from `.node-version` → `npm ci` → `npm run check` → `npm run build` → upload artifact → deploy. A type error fails the build before anything is published.
+Pushing to `main` triggers `.github/workflows/deploy.yml`: checkout → Node from `.node-version` → `npm ci` → `npm run check` → `npm run build` → upload → deploy. A type error fails the build before anything is published.
 
 Two GitHub Pages details that are easy to get wrong:
 
-- This is a **user site** (`gabrieleri.github.io`), so `base` stays `/`. A project site would need `base: '/repo-name/'` and every absolute path would break without it.
-- `public/.nojekyll` is required. Astro emits assets into `_astro/`, and Jekyll ignores underscore-prefixed directories — without this file every stylesheet and script 404s.
-
-Enable Pages with **Source: GitHub Actions** in repository settings before the first deploy.
+- This is a **user site**, so `base` stays `/`. A project site would need `base: '/repo-name/'` and every absolute path would break without it.
+- `public/.nojekyll` is required. Astro emits assets into `_astro/`, and Jekyll ignores underscore-prefixed directories — without it every stylesheet and script 404s.
 
 ---
 
 ## Verified
 
-Measured against a **production build** (`dist/`) served over HTTP, driven by Puppeteer and Lighthouse against Chrome 151. The harness lives outside this repo so no test tooling is added to `package.json`.
+Measured against a **production build** served over HTTP and driven by Playwright/Chromium. The harness lives outside this repository, so no test tooling is added to `package.json`.
 
-**Lighthouse**, after the opening sequence landed:
+**110 automated assertions, all passing**, covering:
 
-| Route | Form factor | Perf | A11y | Best practices | SEO | FCP | LCP | TBT | CLS |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/` | mobile | **99** | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
-| `/` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
-| `/work/fantayoupong` | mobile | 100 | 100 | 100 | 100 | 1.2 s | 1.5 s | 10 ms | 0.001 |
-| `/work/fantayoupong` | desktop | 100 | 100 | 100 | 100 | 0.3 s | 0.4 s | 0 ms | 0 |
+- **Overflow** — every element measured against the viewport on all three routes at 320×568, 390×667, 390×844, 568×320, 768×1024, 1024×768, 1440×900 and 1920×1080. Zero escapes; `scrollWidth` equals the viewport at every width. Elements cropped *inside a clipping ancestor* are excluded by design, and that exclusion is implemented rather than assumed.
+- **No stranded content** — no `[data-reveal]` or `[data-intro]` element below 0.9 opacity after the page settles, at every viewport and on every route.
+- **No JavaScript** — the `<h1>` is present, the navigation is reachable, the Act Index trigger and theme toggle stay `hidden`, the aperture rests open with the flagship fully readable, all five acts render, and there is no overflow.
+- **Reduced motion** — the intro classes are never stamped, nothing is hidden, the aperture is presented open.
+- **Contrast, measured not assumed** — ten text roles sampled in both themes and composited against their real ground. Lowest measured: **5.21:1** (light) and **5.81:1** (dark) for 12 px metadata, against a 4.5:1 requirement. Body text 7.65:1 / 8.49:1.
+- **Keyboard and the Act Index** — first Tab reaches the skip link; the dialog opens, moves focus inside, makes the background non-hit-testable, closes on Escape, resets `aria-expanded` and restores focus to the trigger. Run at 390×844 **and** 568×320, where the last act is additionally asserted reachable by scrolling.
+- **Scroll spy** — exactly one act marked, in both the masthead and the index, with no divergence between them.
+- **Theme** — the toggle changes the ground, stamps `data-theme`, persists the choice, reflects `aria-pressed`, and survives a reload pre-paint.
+- **Identity** — the legal name appears in no visible text, title, meta tag, structured-data field or accessible name on any route.
 
-The single point on mobile `/` is FCP (audit score 0.99), not a regression in work done on the main thread — TBT and CLS stay negligible. Holding the first frame flat is the intended design, and the score is accepted rather than chased.
+### Performance, against the pre-redesign baseline
 
-- **axe-core: 0 violations** across six states — home at 1440/1920/390 px settled, home *mid-intro* at 600 ms, home under reduced motion, and the case study. `color-contrast` returns *incomplete* (not failing) for elements over the grain layer and over the drawn-underline gradients, because axe cannot sample a background image; measured directly, every hero and nav colour lands between **10.87:1 and 18.15:1**, above AAA.
-- **Reduced motion, via real CDP media emulation** (not a CSS override): the intro classes are never stamped, the centred mark is `display: none`, the pointer light stays at `opacity: 0`, and the hero is complete in the first probe. All 47 `[data-reveal]` elements are at full opacity with no transform at load.
-- **Responsive: 14 widths** (320/360/375/390/430/480/575/576/640/767/768/1024/1440/1920 px) with zero horizontal overflow, zero stranded reveals, each masked headline line ≥ 99 % inside its own clip box, both hero links inside the viewport, and a **single-row masthead at every one of them** (measured inner height 60–68 px throughout, never the 118–126 px of a wrapped row).
-- **Keyboard:** first Tab reaches the skip link, which slides fully on screen within 150 ms (and instantly under reduced motion) and moves focus to `<main>`; closed mobile panel links never enter the tab order; Enter opens the menu, Tab enters it, Escape closes it and returns focus to the toggle; every focus stop shows a 2 px ring. Tabbing **during** the intro fast-forwards it, so focus never lands on a link that is still fading in.
-- **Session behaviour:** first load `is-intro-full` → reload `is-intro-short` → the case study carries neither the arming script nor the centred mark → returning home replays the short form only.
-- **Resize across `lg` mid-sequence** ends the intro immediately and leaves the hero fully visible rather than replaying it.
-- **Structure:** one `<h1>`, correct `h2`/`h3` nesting with no skipped levels, landmarks `main` / `footer` / `nav[Primary]` / `nav[Footer]`, no duplicate landmark names.
-- **Routing:** `/work/fantayoupong` resolves with and without a trailing slash, unknown paths serve the custom 404, canonicals are absolute and correct, sitemap lists exactly the two real pages, and no asset reference is non-root-relative.
+Both builds served identically over HTTP with a cold cache at 1440×900:
+
+| | Baseline | Redesign |
+| --- | ---: | ---: |
+| Total transferred | 182.3 kB | 276.5 kB |
+| — fonts | 0 kB | 66.9 kB |
+| — JS | 116.6 kB | 126.2 kB |
+| — CSS | 31.6 kB | 46.9 kB |
+| — images | 8.3 kB | 0 kB |
+| First contentful paint | 316 ms | **168 ms** |
+| Largest contentful paint | 2800 ms | **1404 ms** |
+| Cumulative layout shift | 0 | **0** |
+| Long tasks (> 50 ms) | 1 | 1 |
+
+The 94 kB increase is almost entirely the three self-hosted font files, which the baseline did not have because it shipped a system stack. In exchange, LCP halves — the baseline's largest element was gated behind a centred-monogram intro that held the hero back for roughly two seconds, and the compressed opening removes that wait. CLS stays at zero because the fallback faces are metric-matched. The raster monogram leaves the payload entirely.
+
+GSAP remains the single largest asset and the only meaningful lever if the budget ever tightens.
+
+---
 
 ## Known gaps
 
-- **No `og:image`.** Deferred by decision. The Open Graph plumbing is in place and awaits a designed 1200×630 asset; a cropped monogram would look accidental.
-- **The favicons are crops of the supplied monogram** (a masking operation, no redrawing), approved as a temporary solution pending a dedicated simplified or vector mark.
-- **No transparent or vector GAR source exists.** Until one does, the mark is navy-surface only — no background removal, no vectorisation, no reconstruction in CSS or type.
-- **Lighthouse throttling is simulated**, and the site was measured over localhost. Real-world figures over GitHub Pages will differ, though headroom is large.
-- `forced-reflow-insight` appears as a non-weighted diagnostic on the homepage. Harmless at TBT 0 ms, but worth re-checking once the Phase 2 scroll sequences land.
-- Real content — project screenshots, extended experience — is intentionally absent. Nothing here is invented.
-
-## Payload
-
-Transferred bytes for a cold homepage load (uncompressed, as served by the local preview; GitHub Pages compresses text assets automatically):
-
-| Asset | Raw | Gzip |
-| --- | --- | --- |
-| `gsap` chunk | 112.8 kB | **44.4 kB** |
-| `BaseLayout` CSS | 20.1 kB | — |
-| homepage CSS | 12.1 kB | — |
-| homepage HTML | 25.9 kB | — |
-| boot script | 6.6 kB | — |
-| monogram (3 marks, WebP) | 10.7 kB | — |
-| **Total, cold desktop load** | **190.1 kB** | — |
-
-The 956 502-byte source PNG never ships. Astro emits WebP at exactly the rendered size — 77² for the header, 253² for the closing mark, 767² for the intro mark — with 2× variants via `srcset`, a **99 % reduction**, and intrinsic dimensions match rendered dimensions with no oversampling.
-
-The opening sequence cost **+6.0 kB of image** (the 767² intro mark at 7.9 kB, offset by dropping the hero's own 217² mark) and no new dependency: the grain is a ~300-byte inline SVG data URI, the pointer light is a static gradient moved by transform, and both new modules are a few hundred bytes of TypeScript. GSAP still dominates at 44 kB gzipped and remains the only meaningful lever if the budget ever tightens.
-
-One accepted inefficiency: the 767² intro mark is fetched eagerly on every homepage load, including the repeat visits and reduced-motion loads that will never display it, because whether it is needed is a client-side session decision and the page is statically generated. It is 7.9 kB and cached after the first load.
+- **No `og:image`.** The plumbing is in place; the asset is a design decision that has not been made.
+- **No project media.** Real captures do not exist, and no placeholder frame is drawn — a hatched "image pending" box on a live portfolio reads as a missing asset, which is worse than a composition that never promised one.
+- **The case study is scaffolded, not written.** Structure, chapters and heading hierarchy are final; the prose is one honest paragraph per chapter. No metrics are stated because none have been supplied.
+- **The record has two entries** because two facts have been supplied. No institution, dates, employers or internships have been invented to pad it.
+- **Favicons are still crops of the raster monogram.** Now that a vector source is in the repository they could be regenerated from it.
+- Performance was measured over localhost; real figures over GitHub Pages will differ, though the headroom is large.
 
 ---
 
 ## Conventions
 
-- Reference semantic tokens, not raw palette values.
-- Animation logic belongs in `src/animations/modules/`, never in `.astro` files.
+- Reference semantic tokens, never raw theme values.
+- Animation logic belongs in `src/animations/modules/`, never in `.astro` files. Interaction behaviour that must work without GSAP (the theme control, the Act Index) belongs in the component.
 - Markup contracts (`data-*` hooks) are documented in the module that consumes them.
 - Prefer logical properties (`inline-size`, `inset-block-start`) over physical ones.
+- Astro scopes a component's `<style>` to its own template. A class passed to a child component does not reliably carry that scope onto the child's root node — wrap the child in an element you own instead of styling into it.
 - Do not introduce a UI framework, Tailwind, or another animation library without a compelling technical reason.
+- Do not reopen the palette.
