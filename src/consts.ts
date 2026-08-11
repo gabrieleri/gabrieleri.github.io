@@ -116,6 +116,26 @@ export const FLAGSHIP = {
 } as const;
 
 /**
+ * The flagship's verifiable facts, and the SINGLE SOURCE for them.
+ *
+ * These three pairs are read in two places — the aperture's resting state in the
+ * identity act, and the case-study header — which is precisely why they live
+ * here rather than being written out twice. Two copies of the same three facts
+ * is two chances for the hero and the case study to disagree about what the
+ * project is.
+ *
+ * They are also what gives the aperture something true to hold before the
+ * flagship resolves. Nothing here is a metric, a date or an outcome: every value
+ * is a structural fact already asserted elsewhere on the site and verifiable
+ * from the project's own repositories.
+ */
+export const FLAGSHIP_FACTS = [
+  { term: 'Role', value: 'Lead Developer' },
+  { term: 'Platform', value: 'Android, iOS' },
+  { term: 'Stack', value: 'Flutter, Dart, Firebase' },
+] as const;
+
+/**
  * ACT 02 — PROOF: the work register.
  *
  * A REGISTER, NOT A GRID. One row today, N rows later, and never an empty slot

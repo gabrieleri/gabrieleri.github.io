@@ -98,17 +98,48 @@
  * THE APERTURE UNIT
  *
  * The compositional motif that carries GAR-ness without stamping the monogram
- * anywhere: a framed opening with a hairline edge and one notched corner. The
- * notch marks the side content is admitted through.
+ * anywhere: a framed opening with one notched corner, where the notch marks the
+ * side content is admitted through.
  *
  * This and the spine are the two carriers of the brand geometry, and NEITHER of
  * them is the logo. Together they say "framed opening on a fixed structure".
+ *
+ * THE EDGE IS DRAWN FROM THE CORNERS OUT, NOT AS A BORDER.
+ *
+ * A `border` is all-or-nothing: it exists fully or not at all, which is what
+ * made the resting state read as an empty rectangle waiting for something to be
+ * put in it. The edge here is instead eight background segments — two arms at
+ * each corner — whose length is a function of `--edge-p`:
+ *
+ *     --edge-p: 0    four corner marks. A registration plate: something has been
+ *                    positioned here deliberately, and nothing is missing.
+ *     --edge-p: 1    the arms meet at the midpoints and the opening is a
+ *                    complete frame.
+ *
+ * So the frame ASSEMBLES rather than existing fully drawn, and the resting state
+ * is a state in its own right rather than the absence of one. The default is 1 —
+ * a caller that says nothing gets the complete frame, which means no consumer
+ * has to know this mechanism exists.
+ *
+ * Backgrounds rather than pseudo-elements because a single element then carries
+ * the whole edge: nothing to keep in sync, and both `::before` and `::after`
+ * stay free for the consumer.
  * ═════════════════════════════════════════════════════════════════════════════ */
 
 .aperture {
   position: relative;
-  border: var(--border-hairline) solid var(--color-rule-ui);
+
   --notch: var(--aperture-notch);
+  --edge-p: 1;
+  --edge-color: var(--color-rule-ui);
+
+  /*
+   * 50.5% rather than 50% so the two arms of an edge overlap by a fraction of a
+   * pixel when assembled. At exactly 50% a fractional container width leaves a
+   * hairline gap in the middle of the edge on some device pixel ratios.
+   */
+  --edge-arm: calc(1.75rem + (50.5% - 1.75rem) * var(--edge-p));
+
   clip-path: polygon(
     0 0,
     calc(100% - var(--notch)) 0,
@@ -116,10 +147,46 @@
     100% 100%,
     0 100%
   );
+
+  background-image:
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color)),
+    linear-gradient(var(--edge-color), var(--edge-color));
+
+  /* Horizontal arms take their length from the width, vertical arms from the
+   * height — which is what a percentage in each position means to
+   * `background-size`, so one expression serves both. */
+  background-size:
+    var(--edge-arm) var(--border-hairline),
+    var(--border-hairline) var(--edge-arm),
+    var(--edge-arm) var(--border-hairline),
+    var(--border-hairline) var(--edge-arm),
+    var(--edge-arm) var(--border-hairline),
+    var(--border-hairline) var(--edge-arm),
+    var(--edge-arm) var(--border-hairline),
+    var(--border-hairline) var(--edge-arm);
+
+  background-position:
+    left top,
+    left top,
+    right top,
+    right top,
+    left bottom,
+    left bottom,
+    right bottom,
+    right bottom;
+
+  background-repeat: no-repeat;
+  background-origin: border-box;
 }
 
 .aperture--ion {
-  border-color: var(--color-rule-ion);
+  --edge-color: var(--color-rule-ion);
 }
 
 .aperture--open {

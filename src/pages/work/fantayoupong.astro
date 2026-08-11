@@ -24,7 +24,7 @@
  * than an introduction.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { SITE } from '../../consts';
+import { FLAGSHIP_FACTS, SITE } from '../../consts';
 
 const title = 'FantaYouPong';
 const description =
@@ -68,11 +68,13 @@ const CHAPTERS = [
   },
 ] as const;
 
-const FACTS = [
-  { term: 'Role', value: 'Lead Developer' },
-  { term: 'Platform', value: 'Android, iOS' },
-  { term: 'Stack', value: 'Flutter, Dart, Firebase' },
-] as const;
+/**
+ * The three facts come from `consts.ts` and are the same object the identity
+ * act's aperture reads. They were declared locally here, which meant the hero
+ * and the case study each held their own copy of the project's role, platforms
+ * and stack — and two copies of one fact is one fact and one future
+ * contradiction.
+ */
 ---
 
 <BaseLayout title={title} description={description} ogType="article">
@@ -99,7 +101,7 @@ const FACTS = [
 
         <dl class="case__facts">
           {
-            FACTS.map((fact) => (
+            FLAGSHIP_FACTS.map((fact) => (
               <div class="case__fact">
                 <dt class="eyebrow">{fact.term}</dt>
                 <dd class="case__fact-value">{fact.value}</dd>

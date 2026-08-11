@@ -25,10 +25,10 @@ body {
    * than the viewport in the first place; if something is, find the sizing bug
    * rather than relying on this rule to hide it.
    *
-   * The one intentional exception is the identity act's substrate, which is
-   * oversized and cropped by its OWN clipping container — never by this rule.
-   * The distinction matters: a crop inside a container that clips is a
-   * technique, while an element escaping to the viewport is a bug that this
+   * The one intentional exception is the monogram inside the identity act's
+   * plate, which is oversized and cropped by its OWN clipping container — never
+   * by this rule. The distinction matters: a crop inside a container that clips
+   * is a technique, while an element escaping to the viewport is a bug that this
    * declaration would hide rather than solve.
    */
   overflow-x: clip;

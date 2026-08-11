@@ -70,6 +70,10 @@
 
   --a-light-shadow-panel: 0 2px 4px rgb(160 170 184 / 0.28),
     0 32px 64px rgb(160 170 184 / 0.34);
+  /* A tenth of the panel shadow. Used where a surface has to read as a physical
+   * plate sitting on the ground rather than as an overlay above it. */
+  --a-light-shadow-plate: 0 1px 1px rgb(160 170 184 / 0.16),
+    0 10px 26px rgb(160 170 184 / 0.18);
   --a-light-grain: 0.016;
 
   /* ── A · DARK ────────────────────────────────────────────────────────────── */
@@ -112,6 +116,7 @@
   --a-dark-field-core: rgb(169 140 255 / 0.13);
 
   --a-dark-shadow-panel: 0 2px 4px rgb(4 5 7 / 0.5), 0 32px 64px rgb(4 5 7 / 0.55);
+  --a-dark-shadow-plate: 0 1px 1px rgb(4 5 7 / 0.34), 0 10px 26px rgb(4 5 7 / 0.38);
   --a-dark-grain: 0.035;
 
   /* ═══════════════════════════════════════════════════════════════════════════
@@ -175,6 +180,7 @@
   --color-field-edge: transparent;
 
   --shadow-panel: var(--a-light-shadow-panel);
+  --shadow-plate: var(--a-light-shadow-plate);
   --grain-opacity: var(--a-light-grain);
 
   color-scheme: light;
@@ -405,6 +411,7 @@
     --color-field-core: var(--a-dark-field-core);
 
     --shadow-panel: var(--a-dark-shadow-panel);
+    --shadow-plate: var(--a-dark-shadow-plate);
     --grain-opacity: var(--a-dark-grain);
 
     color-scheme: dark;
@@ -452,6 +459,7 @@
   --color-field-core: var(--a-dark-field-core);
 
   --shadow-panel: var(--a-dark-shadow-panel);
+  --shadow-plate: var(--a-dark-shadow-plate);
   --grain-opacity: var(--a-dark-grain);
 
   color-scheme: dark;
