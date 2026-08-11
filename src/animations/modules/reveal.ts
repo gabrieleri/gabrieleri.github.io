@@ -1,12 +1,12 @@
 /**
  * REVEAL
  * ─────────────────────────────────────────────────────────────────────────────
- * The foundational scroll reveal. Every other sequence builds on the vocabulary
- * established here.
+ * The foundational scroll reveal, and the vocabulary every other sequence is
+ * built on top of.
  *
  * This module is **load-bearing for correctness**, not decoration: `base.css`
- * hides `[data-reveal]` elements whenever `.js-motion` is present, so this module
- * is what brings them back. Two invariants follow:
+ * hides `[data-reveal]` elements whenever `.js` is present, so this module is
+ * what brings them back. Two invariants follow, and neither is negotiable:
  *
  *   • It must never leave an element hidden. Every code path ends at opacity 1.
  *   • It must never `clearProps` the properties it animates. The CSS rule that
@@ -15,27 +15,30 @@
  * MARKUP CONTRACT
  *
  *   <p data-reveal>              fade only
- *   <p data-reveal="rise">       fade + 20px rise   (default vocabulary)
- *   <p data-reveal="rise-lg">    fade + 40px rise   (section openings)
+ *   <p data-reveal="rise">       fade + 14px rise   (default vocabulary)
+ *   <p data-reveal="rise-lg">    fade + 24px rise   (act openings)
  *   <p data-reveal data-reveal-delay="0.2">
  *
  *   <div data-reveal-group>      children reveal together, staggered, triggered
  *     <p data-reveal>            by the group's own scroll position
  *     <p data-reveal>
  *   </div>
+ *
+ * READING STATES STAY CALM. The travel ceiling is 32px and the stagger is 60ms:
+ * a reveal should confirm that content has arrived, not perform its arrival.
+ * Anything louder belongs to one of the three moments, and the budget for those
+ * is full.
  */
 
 import { DURATION, EASE, STAGGER } from '../core/tokens';
 import type { AnimationModule, MotionEnv } from '../core/types';
 
-/** Viewport position at which a reveal begins. 85% ≈ just inside the fold. */
-const START = 'top 85%';
+/** Viewport position at which a reveal begins. 88% ≈ just inside the fold. */
+const START = 'top 88%';
 
 /** Marks an element as finished so base.css can release its `will-change` hint. */
 function markDone(elements: Element[]): void {
-  for (const element of elements) {
-    element.setAttribute('data-reveal-done', '');
-  }
+  for (const element of elements) element.setAttribute('data-reveal-done', '');
 }
 
 function readDelay(element: Element): number {
@@ -52,10 +55,11 @@ export const revealModule: AnimationModule = {
   setup({ gsap, ScrollTrigger, root }: MotionEnv) {
     const groups = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal-group]'));
 
-    // ── Grouped reveals ──────────────────────────────────────────────────────
-    // The group element is the trigger; its descendants animate as one staggered
-    // unit. This reads as a single deliberate gesture rather than N independent
-    // elements each crossing the fold at their own moment.
+    /* ── Grouped reveals ────────────────────────────────────────────────────
+     * The group element is the trigger; its descendants animate as one
+     * staggered unit. This reads as a single deliberate gesture rather than as
+     * N independent elements each crossing the fold at their own moment.
+     */
     for (const group of groups) {
       const children = Array.from(group.querySelectorAll<HTMLElement>('[data-reveal]'));
       if (children.length === 0) continue;
@@ -63,8 +67,8 @@ export const revealModule: AnimationModule = {
       gsap.to(children, {
         opacity: 1,
         y: 0,
-        duration: DURATION.slow,
-        ease: EASE.outExpo,
+        duration: DURATION.deep,
+        ease: EASE.reveal,
         stagger: STAGGER.base,
         delay: readDelay(group),
         overwrite: 'auto',
@@ -77,10 +81,11 @@ export const revealModule: AnimationModule = {
       });
     }
 
-    // ── Standalone reveals ───────────────────────────────────────────────────
-    // Anything not owned by a group. ScrollTrigger.batch coalesces elements that
-    // enter the viewport in the same frame into one tween, which keeps the
-    // trigger count low on long pages.
+    /* ── Standalone reveals ─────────────────────────────────────────────────
+     * Anything not owned by a group. `ScrollTrigger.batch` coalesces elements
+     * that enter the viewport in the same frame into one tween, which keeps the
+     * trigger count low on a long page.
+     */
     const standalone = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]')).filter(
       (element) => !element.closest('[data-reveal-group]'),
     );
@@ -93,8 +98,8 @@ export const revealModule: AnimationModule = {
           gsap.to(batch, {
             opacity: 1,
             y: 0,
-            duration: DURATION.slow,
-            ease: EASE.outExpo,
+            duration: DURATION.deep,
+            ease: EASE.reveal,
             stagger: STAGGER.tight,
             delay: readDelay(batch[0] ?? standalone[0] ?? document.body),
             overwrite: 'auto',
@@ -104,11 +109,12 @@ export const revealModule: AnimationModule = {
       });
     }
 
-    // ── Safety net ───────────────────────────────────────────────────────────
-    // If anything above silently failed to attach — a ScrollTrigger that never
-    // fires because its trigger has zero height, for instance — content must not
-    // stay invisible. After the page has settled, force-reveal anything still at
-    // opacity 0 that is already within the viewport.
+    /* ── Safety net ─────────────────────────────────────────────────────────
+     * If anything above silently failed to attach — a ScrollTrigger that never
+     * fires because its trigger has zero height, for instance — content must
+     * not stay invisible. Once the page has settled, force-reveal anything still
+     * at opacity 0 that is already within the viewport.
+     */
     const safetyNet = window.setTimeout(() => {
       const stranded = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]')).filter(
         (element) => {

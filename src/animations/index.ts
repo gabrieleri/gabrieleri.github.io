@@ -3,26 +3,31 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Imported once, by BaseLayout.astro, as a bundled module script.
  *
- * SCOPE
- * The foundational modules plus the opening sequence. The remaining cinematic
- * sequences are deliberately still absent; this file is the seam where they
- * arrive, one module per file under `modules/`:
+ * THE MOTION BUDGET IS FULL.
+ * Three memorable moments, in descending volume, and no more:
  *
- *   modules/what-i-build.ts     02  capability sequence
- *   modules/work-intro.ts       03  transition into project space
- *   modules/fyp-showcase.ts     04  FantaYouPong system explanation
- *   modules/technologies.ts     07  stack composition
- *   modules/brand-outro.ts      10  closing GAR moment
+ *   1. `aperture`   Identity → FantaYouPong. Loudest. Scrubbed by scroll.
+ *   2. `depth`      Surface → Logic → System. Middle. Plays once.
+ *   3. `signature`  The exit settle. Quietest. One traversal.
  *
- * Adding one means: create the module, import it, append it to MODULES. Nothing
- * else in the codebase changes.
+ * Anything new has to DISPLACE one of them, not join them. Complexity in this
+ * system comes from orchestration — overlapping phases, shared easing curves,
+ * one moment rhyming with another — never from adding a fourth thing that moves.
+ *
+ * Everything else here is foundational: `reveal` is load-bearing for content
+ * visibility, `header` and `act-spy` are orientation affordances that run even
+ * under reduced motion, and `intro` is the opening, compressed into the identity
+ * act rather than staged in front of it.
  */
 
 import { runModules } from './core/registry';
+import { actSpyModule } from './modules/act-spy';
+import { apertureModule } from './modules/aperture';
+import { depthModule } from './modules/depth';
 import { headerModule } from './modules/header';
-import { heroPointerModule } from './modules/hero-pointer';
 import { introModule } from './modules/intro';
 import { revealModule } from './modules/reveal';
+import { signatureModule } from './modules/signature';
 import type { AnimationModule } from './core/types';
 
 /**
@@ -30,13 +35,16 @@ import type { AnimationModule } from './core/types';
  * independent by design and must not depend on each other's side effects.
  *
  * `intro` is listed first for one reason: it is the only module whose start time
- * a visitor can perceive. Everything else is waiting on a scroll or a pointer.
+ * a visitor can perceive. Everything else is waiting on a scroll.
  */
 const MODULES: readonly AnimationModule[] = [
   introModule,
   headerModule,
+  actSpyModule,
   revealModule,
-  heroPointerModule,
+  apertureModule,
+  depthModule,
+  signatureModule,
 ];
 
 let teardown: (() => void) | null = null;

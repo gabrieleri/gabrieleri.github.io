@@ -1,20 +1,20 @@
 /**
  * INTRO
  * ─────────────────────────────────────────────────────────────────────────────
- * The opening GAR → hero sequence. One timeline, not two.
+ * The opening identity sequence.
  *
- * The brief is explicit that this must not read as an intro animation, a pause,
- * and then a separate homepage animation. So the monogram's exit, the header's
- * entrance and the hero's reveal are all positions on a single timeline and they
- * deliberately overlap: the centred mark is still fading when the header mark is
- * already arriving, which is what sells the handoff as one continuous movement
- * rather than two events.
+ * THERE IS NO PRELOADER, AND THAT IS THE DESIGN.
+ * An earlier iteration opened with a centred monogram over an empty field, held,
+ * and then handed off to the composition. That is a preloader with a brand on
+ * it: it delays the content, it has to be skippable, and on a repeat visit it is
+ * purely a tax. The introduction is now *compressed into the identity act
+ * itself* — the composition assembles in place, in reading order, and the reader
+ * is looking at real content from the first frame.
  *
  * WHAT THIS MODULE DOES NOT OWN
  *
- *   • The from-states. They live in `base.css` and in `BrandIntro.astro`, because
- *     they must be true at first paint — applying them here would flash the
- *     content first.
+ *   • The from-states. They live in `base.css`, because they must be true at
+ *     first paint — applying them here would flash the content first.
  *   • The decision to run at all. That is made pre-paint by the inline arming
  *     script in `BaseLayout.astro`, which also owns the watchdog that undoes
  *     everything if this module never arrives.
@@ -22,19 +22,9 @@
  * So this module can only ever make things *appear*. If it is never imported,
  * never parsed, or throws on its first line, the page still resolves to fully
  * visible content on its own. That is the whole reason it is safe to hide an h1.
- *
- * THE HANDOFF (brief §7)
- *
- * The centred mark is not physically moved into the header. A single DOM node
- * flown across the viewport would have to reconcile two different layout
- * contexts, two different sizes and a fixed-to-static position change, and it
- * would need re-measuring on every resize. Instead two marks cross-fade with
- * overlapping timing and a small counter-scale, which the eye reads as the same
- * object settling into place — and which cannot break on resize, because neither
- * element ever leaves its own layout.
  */
 
-import { DURATION, EASE, RISE, STAGGER } from '../core/tokens';
+import { DURATION, EASE, STAGGER } from '../core/tokens';
 import type { AnimationModule, MotionEnv } from '../core/types';
 
 /** The contract published by the inline arming script in BaseLayout.astro. */
@@ -58,45 +48,41 @@ declare global {
  * `runModules` builds every module inside one `gsap.matchMedia()`, so crossing
  * *any* registered breakpoint — dragging a window across 1024px, rotating a
  * phone — tears the modules down and sets them up again. For a scroll reveal
- * that is exactly right. For an introduction it would mean replaying the brand
- * animation because someone resized their window, so this guard makes the second
- * setup a no-op. The teardown that preceded it has already released the
- * from-states, so the hero is left visible rather than mid-sequence.
+ * that is exactly right. For an introduction it would mean replaying the opening
+ * because someone resized their window, so this guard makes the second setup a
+ * no-op. The teardown that preceded it has already released the from-states, so
+ * the identity is left visible rather than mid-sequence.
  */
 let consumed = false;
 
-/** Choreography, in seconds from the start of the timeline. Mirrors the brief. */
+/**
+ * Choreography, in seconds from the start of the timeline.
+ *
+ * The order is the reading order, and the overlaps are what stop it reading as
+ * a queue of separate elements each waiting its turn. The wordmark lines are the
+ * only pair with a deliberate gap between them — a name has two halves and the
+ * beat between them is the whole gesture.
+ */
 const CUE = {
-  markIn: 0.15,
-  /* 0.85 → 1.15 is the hold. Nothing is scheduled in it on purpose: the pause is
-   * the part that makes the rest read as deliberate rather than busy. */
-  markOut: 1.15,
-  header: 1.18,
-  eyebrow: 1.3,
-  line: [1.45, 1.55],
-  support: 1.7,
-  current: 1.82,
-  actions: 1.95,
+  header: 0.0,
+  eyebrow: 0.08,
+  line: 0.18,
+  role: 0.46,
+  note: 0.56,
+  portal: 0.42,
+  cue: 0.72,
 } as const;
 
 /**
  * The abbreviated sequence for a repeat visit in the same session.
  *
- * Rather than write a second choreography, the hero half of the timeline is
- * replayed on a compressed clock: cues are measured from the eyebrow and scaled,
- * so the *order* and the *proportions* survive while the whole thing lands in
- * about half a second. It reads as the same gesture, played quickly, which is
- * the point — a returning visitor should recognise the site, not sit through its
- * introduction again.
+ * Rather than write a second choreography, the same cues are replayed on a
+ * compressed clock: the ORDER and the PROPORTIONS survive while the whole thing
+ * lands in about a third of a second. It reads as the same gesture played
+ * quickly, which is the point — a returning visitor should recognise the site,
+ * not sit through its introduction again.
  */
-const SHORT = { scale: 0.28, offset: 0.03 } as const;
-
-/**
- * How much faster the remainder plays once the visitor shows they would rather
- * get on with it. Fast-forwarding rather than cutting keeps the handoff legible
- * instead of making content pop in.
- */
-const SKIP_TIME_SCALE = 5;
+const SHORT_SCALE = 0.34;
 
 function markDone(elements: Element[]): void {
   for (const element of elements) element.setAttribute('data-intro-done', '');
@@ -104,7 +90,7 @@ function markDone(elements: Element[]): void {
 
 export const introModule: AnimationModule = {
   id: 'intro',
-  selector: '[data-brand-intro]',
+  selector: '[data-identity-line]',
 
   setup({ gsap, root }: MotionEnv) {
     const controller = window.__garIntro;
@@ -116,232 +102,170 @@ export const introModule: AnimationModule = {
     consumed = true;
 
     const mode = controller.claim();
+    const scale = mode === 'short' ? SHORT_SCALE : 1;
+    const at = (cue: number): number => cue * scale;
 
-    const one = <T extends HTMLElement>(selector: string): T | null =>
-      root.querySelector<T>(selector);
     const all = <T extends HTMLElement>(selector: string): T[] =>
       Array.from(root.querySelectorAll<T>(selector));
 
-    const clip = one('[data-brand-intro-clip]');
-    const mark = one('[data-brand-intro-mark]');
-    const backdrop = one('[data-hero-backdrop]');
-    const headerItems = all('[data-intro="header"]');
-    const eyebrow = one('[data-hero-eyebrow]');
-    const lines = all('[data-hero-line]');
-    const support = one('[data-hero-support]');
-    const current = one('[data-hero-current]');
-    const actions = all('[data-hero-actions] [data-intro]');
+    const lines = all('[data-identity-line]');
+    const headers = all('[data-intro="header"]');
+    const eyebrow = all('[data-identity-eyebrow]');
+    const role = all('[data-identity-role]');
+    const note = all('[data-identity-note]');
+    const portal = all('[data-identity-portal]');
+    const cue = all('.identity__cue');
 
-    const animated: Element[] = [
-      ...headerItems,
-      ...lines,
-      ...actions,
-      eyebrow,
-      support,
-      current,
-    ].filter((element): element is HTMLElement => element !== null);
+    /**
+     * Everything the timeline touches, so the `data-intro-done` flag (which
+     * releases the `will-change` hints) can be set in one place on completion
+     * rather than per-tween.
+     */
+    const touched = [...lines, ...headers, ...eyebrow, ...role, ...note, ...portal, ...cue];
 
-    const finish = (): void => {
-      markDone(animated);
-      // Removes `.is-intro*` from <html>. Every from-state selector is anchored
-      // on those classes, so from this moment the CSS could not re-hide anything
-      // even if an inline style were cleared.
-      controller.release();
-    };
-
-    const tl = gsap.timeline({
-      defaults: { ease: EASE.outExpo, duration: DURATION.slow },
-      onComplete: finish,
+    const timeline = gsap.timeline({
+      onComplete: () => {
+        markDone(touched);
+        // Hand the from-states back to the arming script so the classes come off
+        // <html> and no stale `.is-intro` rule can affect a later state change.
+        controller.release();
+      },
     });
 
-    if (mode === 'full' && clip && mark) {
-      /*
-       * The mask reveal. `inset()` percentages resolve against the element's own
-       * border box, so the wipe tracks the mark at any viewport width with no
-       * measurement — and clip-path is composited rather than laid out.
-       *
-       * Both ends are stated explicitly rather than letting GSAP read the start
-       * from the cascade: computed `clip-path` comes back in mixed units, and an
-       * interpolation between two differently-shaped strings is not guaranteed.
-       */
-      tl.fromTo(
-        clip,
-        { clipPath: 'inset(0% 0% 100% 0%)' },
-        { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.7, ease: EASE.outExpo },
-        CUE.markIn,
-      );
-
-      // Opacity and scale ride on the inner element so neither has to share a
-      // property with the wipe.
-      tl.fromTo(
-        mark,
-        { opacity: 0, scale: 0.96 },
-        { opacity: 1, scale: 1, duration: 0.7, ease: EASE.outExpo },
-        CUE.markIn,
-      );
-
-      /*
-       * The exit. A fractional scale *up* rather than down: the mark reads as
-       * settling toward the viewer and dissolving, which is continuous with the
-       * header mark arriving, whereas shrinking would read as the object leaving
-       * and a different object appearing.
-       */
-      tl.to(
-        mark,
-        { opacity: 0, scale: 1.015, duration: 0.34, ease: EASE.outQuart },
-        CUE.markOut,
-      );
-
-      /*
-       * The hero's atmosphere blooms back in as the mark dissolves. It is held
-       * at zero until this moment so the opening frame is flat `#0B1626` — see
-       * the note on `.hero__backdrop` in Hero.astro for why that is a hard
-       * requirement of the asset rather than a preference.
-       */
-      if (backdrop) {
-        tl.fromTo(
-          backdrop,
-          { opacity: 0 },
-          { opacity: 1, duration: DURATION.cinematic, ease: EASE.outQuart },
-          CUE.markOut,
-        );
-      }
-    }
-
-    // ── The handoff and the hero ───────────────────────────────────────────
-
-    const isFull = mode === 'full';
-    const at = (cue: number): number =>
-      isFull ? cue : (cue - CUE.eyebrow) * SHORT.scale + SHORT.offset;
-    const duration = isFull ? DURATION.slow : DURATION.fast;
-    const lineDuration = isFull ? DURATION.slower : DURATION.base;
-
     /*
-     * The header animates in the full sequence only, and this is a correctness
-     * requirement rather than a stylistic one. Under the short sequence the
-     * header carries no from-state in CSS — it is on screen from first paint —
-     * so a `fromTo` here would render its from-values immediately and blink the
-     * masthead out on every repeat visit.
+     * The header only animates in during the full sequence. In the short one it
+     * is present and interactive from the first frame — a returning visitor
+     * should never have to wait to reach the navigation, and nothing focusable
+     * is ever invisible.
      */
-    if (isFull && headerItems.length > 0) {
-      tl.fromTo(
-        headerItems,
-        { opacity: 0, y: 8 },
-        { opacity: 1, y: 0, duration, stagger: STAGGER.base },
-        CUE.header,
+    if (mode === 'full' && headers.length > 0) {
+      timeline.to(
+        headers,
+        {
+          opacity: 1,
+          y: 0,
+          duration: DURATION.slow,
+          ease: EASE.reveal,
+          stagger: STAGGER.tight,
+        },
+        at(CUE.header),
       );
     }
 
-    if (eyebrow) {
-      tl.fromTo(eyebrow, { opacity: 0 }, { opacity: 1, duration }, at(CUE.eyebrow));
-    }
-
-    /*
-     * The headline. Each line slides up from behind its own clipping parent —
-     * `yPercent` rather than `y` so the travel is expressed relative to the
-     * line's own height and stays correct when it wraps onto a second row on a
-     * narrow viewport. The two lines are offset by 100ms rather than staggered
-     * as a group, because the brief gives them distinct cues and because the
-     * offset is what makes it read as a sentence being written rather than a
-     * block arriving.
-     */
-    lines.forEach((line, index) => {
-      tl.fromTo(
-        line,
-        /*
-         * `y: 0` is not redundant, it is the fix for a real bug.
-         *
-         * GSAP seeds a tween's starting transform by parsing the element's
-         * computed matrix. The CSS from-state is `translate3d(0, 115%, 0)`, and a
-         * computed matrix has already resolved that percentage against the line
-         * box — so GSAP reads it back as `y: 90.8px`, not as `yPercent: 115`.
-         * Declaring `yPercent: 115` here then adds a *second*, independent offset
-         * on top of it. Animating `yPercent` to 0 clears only that one and leaves
-         * the parsed `y` in place, so the line finishes its reveal still sitting a
-         * full line-height below the mask, clipped and invisible — while its
-         * opacity, which has no such shadow value, animates to 1 and makes every
-         * "is anything still hidden?" check pass.
-         *
-         * Zeroing `y` explicitly puts the whole vertical offset in `yPercent`,
-         * which is the one the tween actually controls.
-         */
-        { yPercent: 115, y: 0, opacity: 0 },
-        { yPercent: 0, opacity: 1, duration: lineDuration, ease: EASE.outExpo },
-        at(CUE.line[Math.min(index, CUE.line.length - 1)] ?? CUE.eyebrow),
-      );
-    });
-
-    for (const [element, cue] of [
-      [support, CUE.support],
-      [current, CUE.current],
-    ] as const) {
-      if (!element) continue;
-      tl.fromTo(
-        element,
-        { opacity: 0, y: RISE.base },
-        { opacity: 1, y: 0, duration },
-        at(cue),
-      );
-    }
-
-    if (actions.length > 0) {
-      tl.fromTo(
-        actions,
-        { opacity: 0, y: RISE.base },
-        { opacity: 1, y: 0, duration, stagger: STAGGER.base },
-        at(CUE.actions),
+    if (eyebrow.length > 0) {
+      timeline.to(
+        eyebrow,
+        { opacity: 1, duration: DURATION.slow, ease: EASE.reveal },
+        at(CUE.eyebrow),
       );
     }
 
     /*
-     * ── Yielding to the visitor ────────────────────────────────────────────
+     * The masked line reveal.
      *
-     * Any sign that someone wants to act — scrolling, tapping, or pressing a key
-     * — winds the rest of the sequence forward instead of making them wait it
-     * out. The keyboard case is the one that matters most: `Tab` must not land
-     * focus on a header link that is still at opacity 0, and this resolves that
-     * without a special case, because the header is the first thing the
-     * fast-forward completes.
+     * BOTH `y` AND `yPercent` ARE ZEROED, and that is not belt-and-braces — it
+     * is required. The from-state in base.css is written as a percentage
+     * (`translate3d(0, 112%, 0)`) so it scales with a line that has wrapped onto
+     * two rows at 320px. But `getComputedStyle` resolves that percentage to a
+     * pixel matrix before GSAP ever sees it, so GSAP parses the element as
+     * `y: 46.8` / `yPercent: 0` and animating `yPercent` alone is a no-op — the
+     * line stays translated and clipped, at full opacity, invisible.
+     *
+     * Zeroing both is the only formulation that is correct no matter how the
+     * initial transform was authored.
      */
-    const yield_ = (): void => {
-      if (!tl.isActive()) return;
-      tl.timeScale(SKIP_TIME_SCALE);
-    };
+    if (lines.length > 0) {
+      timeline.to(
+        lines,
+        {
+          y: 0,
+          yPercent: 0,
+          opacity: 1,
+          duration: DURATION.deep,
+          ease: EASE.reveal,
+          stagger: mode === 'short' ? STAGGER.tight : STAGGER.loose * 2,
+        },
+        at(CUE.line),
+      );
+    }
 
-    const options = { passive: true, once: true } as const;
-    window.addEventListener('wheel', yield_, options);
-    window.addEventListener('touchmove', yield_, options);
-    window.addEventListener('pointerdown', yield_, options);
-    window.addEventListener('keydown', yield_, { once: true });
+    /*
+     * The portal arrives WHILE the second line is still travelling. That overlap
+     * is what makes the identity and the aperture read as one composition rather
+     * than as a headline followed by a picture.
+     */
+    if (portal.length > 0) {
+      timeline.to(
+        portal,
+        { opacity: 1, y: 0, duration: DURATION.deep, ease: EASE.reveal },
+        at(CUE.portal),
+      );
+    }
+
+    for (const [elements, cueTime] of [
+      [role, CUE.role],
+      [note, CUE.note],
+      [cue, CUE.cue],
+    ] as const) {
+      if (elements.length === 0) continue;
+      timeline.to(
+        elements,
+        { opacity: 1, y: 0, duration: DURATION.slow, ease: EASE.reveal },
+        at(cueTime),
+      );
+    }
+
+    /*
+     * THE SWEEP. Anything armed by the intro contract that this choreography does
+     * not name explicitly still has to end up visible — so adding a `data-intro`
+     * element to the identity act can never strand it at opacity 0.
+     *
+     * It runs as an explicit call at the end of the timeline rather than as a
+     * `.set()` with a function target: a function target is resolved when the
+     * tween renders, and if it resolves to an empty array the whole thing is a
+     * silent no-op. This is the last line of defence for hidden content, so it
+     * does not get to fail quietly.
+     */
+    const sweep = (): void => {
+      const stragglers = all<HTMLElement>('[data-intro]');
+      if (stragglers.length > 0) {
+        gsap.set(stragglers, { opacity: 1, y: 0, yPercent: 0 });
+      }
+    };
+    timeline.call(sweep, undefined, '>');
+
+    /*
+     * A reader who starts scrolling has told us they would rather get on with it.
+     * Fast-forwarding rather than cutting keeps the sequence legible instead of
+     * making content pop in.
+     */
+    const onFirstScroll = (): void => {
+      if (timeline.isActive()) timeline.timeScale(4);
+    };
+    window.addEventListener('scroll', onFirstScroll, { once: true, passive: true });
 
     return () => {
-      window.removeEventListener('wheel', yield_);
-      window.removeEventListener('touchmove', yield_);
-      window.removeEventListener('pointerdown', yield_);
-      window.removeEventListener('keydown', yield_);
-      tl.kill();
+      window.removeEventListener('scroll', onFirstScroll);
+      timeline.kill();
 
       /*
-       * Order matters here, and getting it wrong strands the hero.
+       * Never leave content mid-sequence, and mind the ORDER.
        *
-       * `kill()` stops the timeline but leaves behind whatever inline styles it
-       * had written — mid-sequence that is an arbitrary opacity like 0.34. Those
-       * inline values outrank the CSS from-state, so releasing the classes alone
-       * would leave the hero frozen at whatever frame it happened to reach. The
-       * inline styles have to be cleared first; only then does the element fall
-       * back to the cascade, and only then is removing the classes enough to
-       * guarantee it lands fully visible.
+       * `release()` comes first because it strips the `.is-intro` classes from
+       * <html>, which is what makes the CSS from-states stop matching. Only then
+       * is it safe to sweep the inline styles: doing it the other way round would
+       * briefly hand the elements back to a rule that hides them.
        *
-       * Whatever caused the teardown — a breakpoint crossing, or reduced motion
-       * being switched on mid-sequence — the exit condition is the same, and it
-       * is never "still hidden".
+       * The sweep sets explicit visible values rather than using `clearProps`,
+       * for the same reason — clearing the inline style is only safe once
+       * nothing in the cascade wants the element hidden, and this teardown may
+       * run at any moment.
        */
-      const targets = [...animated, clip, mark, backdrop].filter(
-        (element): element is HTMLElement => element !== null,
-      );
-      if (targets.length > 0) gsap.set(targets, { clearProps: 'all' });
-
-      finish();
+      controller.release();
+      markDone(touched);
+      sweep();
     };
   },
 };
+
+export {};

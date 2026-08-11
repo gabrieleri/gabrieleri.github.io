@@ -1,33 +1,46 @@
 /**
  * GSAP BOOTSTRAP
  * ─────────────────────────────────────────────────────────────────────────────
- * The single place where GSAP is imported, configured and where plugins are
- * registered. No other module may call `gsap.registerPlugin`.
+ * The single place where GSAP is imported, configured, and where plugins and
+ * eases are registered. No other module may call `gsap.registerPlugin`.
  *
- * Only free-tier plugins are used. ScrollTrigger has always been free, and as of
- * GSAP 3.13 the entire former "Club" toolset is free as well — so this project
- * needs no auth token, no private registry, and no special CI configuration.
+ * As of GSAP 3.13 the entire former "Club" toolset is free, so this project
+ * needs no auth token, no private registry and no special CI configuration.
  */
 
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { DURATION, EASE } from './tokens';
+import { CustomEase } from 'gsap/CustomEase';
+import { DURATION, EASE, EASE_CURVES } from './tokens';
 
 let initialised = false;
 
 /**
- * Registers plugins and applies project-wide defaults. Idempotent — safe to call
+ * Registers plugins, eases and project-wide defaults. Idempotent — safe to call
  * from multiple entry points.
  */
-export function initGsap(): { gsap: typeof import('gsap').gsap; ScrollTrigger: typeof ScrollTrigger } {
+export function initGsap(): {
+  gsap: typeof import('gsap').gsap;
+  ScrollTrigger: typeof ScrollTrigger;
+} {
   if (initialised) return { gsap, ScrollTrigger };
 
-  gsap.registerPlugin(ScrollTrigger);
+  gsap.registerPlugin(ScrollTrigger, CustomEase);
+
+  /*
+   * The motion vocabulary, registered from the same control points tokens.css
+   * uses. This is what lets a CSS hover transition and a GSAP tween of the same
+   * verb be genuinely identical rather than merely similar — see the note in
+   * core/tokens.ts on why the built-in named eases are not used.
+   */
+  for (const [name, points] of Object.entries(EASE_CURVES)) {
+    CustomEase.create(name, `M0,0 C${points.split(',').map((n) => n.trim()).join(',')} 1,1`);
+  }
 
   // Project-wide tween defaults, so individual modules stay declarative.
   gsap.defaults({
     duration: DURATION.slow,
-    ease: EASE.outExpo,
+    ease: EASE.reveal,
   });
 
   gsap.config({
@@ -44,8 +57,11 @@ export function initGsap(): { gsap: typeof import('gsap').gsap; ScrollTrigger: t
     autoRefreshEvents: 'visibilitychange,DOMContentLoaded,load',
   });
 
-  // Recalculate trigger positions once webfonts and images have settled.
-  // Without this, triggers computed against an unloaded layout fire early.
+  /*
+   * Recalculate trigger positions once webfonts have settled. Without this,
+   * triggers computed against a fallback-font layout fire early — and this
+   * project swaps two display cuts, so the shift is real rather than theoretical.
+   */
   if (document.fonts?.status !== 'loaded') {
     void document.fonts?.ready.then(() => ScrollTrigger.refresh());
   }

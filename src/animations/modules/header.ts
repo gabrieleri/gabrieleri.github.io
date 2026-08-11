@@ -1,21 +1,21 @@
 /**
  * HEADER
  * ─────────────────────────────────────────────────────────────────────────────
- * Scroll state for the site header. Foundational, not cinematic: it toggles two
+ * Scroll state for the masthead. Foundational, not cinematic: it toggles two
  * classes and lets CSS own the actual transition.
  *
- *   .is-scrolled  past the hero threshold — header gains its backdrop and rule
- *   .is-hidden    scrolling down, away from the top — header retracts
+ *   .is-scrolled  past the threshold — the header gains its backdrop and rule
+ *   .is-hidden    scrolling down, away from the top — the header retracts
  *
- * Keeping the visual change in CSS (rather than tweening inline styles) means the
- * header still behaves correctly if this module never runs, and means reduced-
- * motion users get the state change without the transition, courtesy of the
- * global reduced-motion block.
+ * Keeping the visual change in CSS rather than tweening inline styles means the
+ * header still behaves correctly if this module never runs, and means a
+ * reduced-motion reader gets the state change without the transition, courtesy
+ * of the global reduced-motion block.
  *
- * NOTE: this module runs regardless of the reduced-motion preference — hence the
- * explicit empty `requires`. Hiding the header on scroll-down is a layout
- * affordance rather than decoration, and the transition itself is already
- * neutralised for those users by base.css.
+ * THIS MODULE RUNS REGARDLESS OF THE REDUCED-MOTION PREFERENCE — hence the
+ * explicit empty `requires`. Retracting the header on scroll-down is a layout
+ * affordance that gives a small screen its full height back, not decoration, and
+ * the transition itself is already neutralised for those readers in base.css.
  */
 
 import type { AnimationModule, MotionEnv } from '../core/types';
@@ -46,9 +46,15 @@ export const headerModule: AnimationModule = {
 
         header.classList.toggle('is-scrolled', y > SCROLLED_THRESHOLD);
 
-        // Never retract while a descendant has focus — that would move the
-        // keyboard user's target out from under them.
-        if (header.contains(document.activeElement)) {
+        /*
+         * Never retract while a descendant has focus, or while the Act Index is
+         * open. The first would move a keyboard user's target out from under
+         * them; the second would hide the only control that closes the dialog.
+         */
+        if (
+          header.contains(document.activeElement) ||
+          document.documentElement.classList.contains('has-open-index')
+        ) {
           header.classList.remove('is-hidden');
           return;
         }
@@ -59,8 +65,8 @@ export const headerModule: AnimationModule = {
       },
     });
 
-    // Reveal the header again whenever focus enters it via keyboard.
-    const onFocusIn = () => header.classList.remove('is-hidden');
+    // Bring the header back whenever focus enters it via keyboard.
+    const onFocusIn = (): void => header.classList.remove('is-hidden');
     header.addEventListener('focusin', onFocusIn);
 
     return () => {
