@@ -1,5 +1,5 @@
 /**
- * DESIGN TOKENS
+ * DESIGN TOKENS — GAR / RUNTIME
  * ─────────────────────────────────────────────────────────────────────────────
  * The single source of truth for the visual system. Nothing in this project may
  * hard-code a colour, a duration, an easing curve or a spacing value: every
@@ -8,128 +8,242 @@
  * Motion tokens are mirrored in `src/animations/core/tokens.ts` so that GSAP and
  * CSS animate on identical curves. If you change a duration or an easing here,
  * change it there too — the TS file documents that contract.
+ *
+ * COLOUR: palette A, "Frost / Violet". Light is the default theme; dark is the
+ * supported secondary. The palette exploration is closed — see
+ * `docs/palette-archive.md` for the archived values and for palette L, which is
+ * preserved but not implemented. Do not introduce a third palette here.
  */
 
 :root {
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 1. COLOUR — RAW PALETTE
-   * Brand constants. Never referenced directly by components; components use the
-   * semantic aliases in section 2 so the system can be re-themed at one level.
-   * ─────────────────────────────────────────────────────────────────────────── */
-  --palette-navy-deep: #0b1626;
-  --palette-navy-soft: #101d2e;
-  --palette-ivory: #f5ede6;
-  --palette-ivory-muted: #cfc7bf;
-  --palette-gold: #c29a63;
-  --palette-white: #ffffff;
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 1. RAW PALETTE
+   *
+   * Both themes are declared here, namespaced by theme, and the semantic layer
+   * in §2 maps one of them onto the token names components actually use. The
+   * mapping is written twice — once for the system preference and once for an
+   * explicit `data-theme` — which is the only way to express "either signal can
+   * select this theme" in plain CSS. The *values* live here exactly once, so a
+   * palette correction is still a single edit.
+   *
+   * Components must never reference a `--a-*` name directly.
+   * ═══════════════════════════════════════════════════════════════════════════ */
 
-  /* Derived steps. Computed from the brand constants rather than eyeballed, to
-   * keep hairlines and scrims consistent across every surface. */
-  --palette-navy-deepest: #060d16;
-  --palette-navy-raised: #16253a;
+  /* ── A · LIGHT ───────────────────────────────────────────────────────────── */
+  --a-light-surface-sunken: #e6ebf3;
+  --a-light-surface: #f4f6fa;
+  --a-light-surface-alt: #eaeef5;
+  --a-light-surface-raised: #ffffff;
+  --a-light-surface-figure: #fbfcfe;
 
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 2. COLOUR — SEMANTIC ALIASES
-   * ─────────────────────────────────────────────────────────────────────────── */
+  --a-light-text-strong: #0a0e15;
+  --a-light-text: #191f2a;
+  --a-light-text-muted: #454f5f;
+  --a-light-text-meta: #5e6878;
+  --a-light-text-ghost: #a0aab8;
 
-  /* Surfaces */
-  --color-surface: var(--palette-navy-deep);
-  --color-surface-alt: var(--palette-navy-soft);
-  --color-surface-raised: var(--palette-navy-raised);
-  --color-surface-sunken: var(--palette-navy-deepest);
+  --a-light-ion: #5a34ce;
+  --a-light-ion-peak: #43209b;
+  --a-light-ion-quiet: #7b5fdc;
+  --a-light-ion-on-light: #5a34ce;
+  --a-light-ion-fill: #5a34ce;
+  --a-light-on-ion: #ffffff;
 
-  /* Text. `--color-text` on `--color-surface` measures 14.9:1 — comfortably past
-   * WCAG AAA for body copy. `--color-text-muted` measures 10.2:1. */
-  --color-text: var(--palette-ivory);
-  --color-text-muted: var(--palette-ivory-muted);
-  --color-text-strong: var(--palette-white);
+  --a-light-rule: rgb(42 52 68 / 0.13);
+  --a-light-rule-strong: rgb(42 52 68 / 0.22);
+  --a-light-rule-ui: rgb(42 52 68 / 0.54);
+  --a-light-rule-ion: rgb(90 52 206 / 0.62);
 
-  /* Accent. Restrained by policy: gold is for emphasis marks, rules, focus and
-   * single words — never for large fills or body text.
-   * `--color-accent` on `--color-surface` measures 6.6:1, which clears AA for
-   * normal text; it is nonetheless reserved for accents, not paragraphs. */
-  --color-accent: var(--palette-gold);
-  --color-accent-quiet: color-mix(in srgb, var(--palette-gold) 45%, transparent);
+  --a-light-scrim: rgb(230 235 243 / 0.72);
+  --a-light-scrim-heavy: rgb(230 235 243 / 0.94);
+  --a-light-backdrop: rgb(230 235 243 / 0.88);
 
-  /* Lines & scrims */
-  --color-rule: color-mix(in srgb, var(--palette-ivory) 14%, transparent);
-  --color-rule-strong: color-mix(in srgb, var(--palette-ivory) 28%, transparent);
-  --color-scrim: color-mix(in srgb, var(--palette-navy-deepest) 72%, transparent);
+  --a-light-focus: #5a34ce;
+  --a-light-focus-contrast: #ffffff;
+  --a-light-selection-bg: #d5cff1;
+  --a-light-selection-text: #0a0e15;
 
-  /* Focus. Deliberately high-contrast and never removed. */
-  --color-focus: var(--palette-gold);
-  --color-focus-contrast: var(--palette-navy-deepest);
+  --a-light-status-live: #5a34ce;
+  --a-light-status-progress: #5e6878;
 
-  /* Selection */
-  --color-selection-bg: var(--palette-gold);
-  --color-selection-text: var(--palette-navy-deepest);
+  --a-light-field-core: rgb(90 52 206 / 0.09);
 
-  /* ───────────────────────────────────────────────────────────────────────────
+  --a-light-shadow-panel: 0 2px 4px rgb(160 170 184 / 0.28),
+    0 32px 64px rgb(160 170 184 / 0.34);
+  --a-light-grain: 0.016;
+
+  /* ── A · DARK ────────────────────────────────────────────────────────────── */
+  --a-dark-surface-sunken: #08090c;
+  --a-dark-surface: #0d0f13;
+  --a-dark-surface-alt: #121419;
+  --a-dark-surface-raised: #191c22;
+  --a-dark-surface-figure: #1e2229;
+
+  --a-dark-text-strong: #ffffff;
+  --a-dark-text: #e7eaef;
+  --a-dark-text-muted: #a6adb9;
+  --a-dark-text-meta: #868e9b;
+  --a-dark-text-ghost: #545c68;
+
+  --a-dark-ion: #a98cff;
+  --a-dark-ion-peak: #c7b4ff;
+  --a-dark-ion-quiet: #7c63d8;
+  --a-dark-ion-on-light: #5a34ce;
+  --a-dark-ion-fill: #a98cff;
+  --a-dark-on-ion: #0d0f13;
+
+  --a-dark-rule: rgb(174 182 196 / 0.13);
+  --a-dark-rule-strong: rgb(174 182 196 / 0.22);
+  --a-dark-rule-ui: rgb(174 182 196 / 0.49);
+  --a-dark-rule-ion: rgb(169 140 255 / 0.57);
+
+  --a-dark-scrim: rgb(8 9 12 / 0.72);
+  --a-dark-scrim-heavy: rgb(8 9 12 / 0.94);
+  --a-dark-backdrop: rgb(8 9 12 / 0.88);
+
+  --a-dark-focus: #a98cff;
+  --a-dark-focus-contrast: #08090c;
+  --a-dark-selection-bg: #393255;
+  --a-dark-selection-text: #ffffff;
+
+  --a-dark-status-live: #a98cff;
+  --a-dark-status-progress: #868e9b;
+
+  --a-dark-field-core: rgb(169 140 255 / 0.13);
+
+  --a-dark-shadow-panel: 0 2px 4px rgb(4 5 7 / 0.5), 0 32px 64px rgb(4 5 7 / 0.55);
+  --a-dark-grain: 0.035;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 2. SEMANTIC COLOUR — light theme, the default
+   *
+   * These are the ONLY colour names a component may use.
+   *
+   * ROLE NOTES
+   *   ion            the signal. Marks state, focus, the current destination and
+   *                  the one live status. Never a background, never behind body
+   *                  text, and never the sole indicator of a state — it is always
+   *                  paired with a rule, a weight step or a positional shift, so
+   *                  every state survives greyscale.
+   *   rule           decorative / structural division. No contrast floor.
+   *   rule-strong    the same, one step heavier.
+   *   rule-ui        the only visible boundary of an interactive control, and
+   *                  therefore held at >= 3:1 per WCAG 1.4.11. Do not swap it for
+   *                  --color-rule to "quieten" a control.
+   *   text-ghost     decorative and disabled states ONLY. Never load-bearing
+   *                  information — it does not clear AA for body text.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+
+  --color-surface-sunken: var(--a-light-surface-sunken);
+  --color-surface: var(--a-light-surface);
+  --color-surface-alt: var(--a-light-surface-alt);
+  --color-surface-raised: var(--a-light-surface-raised);
+  --color-surface-figure: var(--a-light-surface-figure);
+
+  --color-text-strong: var(--a-light-text-strong);
+  --color-text: var(--a-light-text);
+  --color-text-muted: var(--a-light-text-muted);
+  --color-text-meta: var(--a-light-text-meta);
+  --color-text-ghost: var(--a-light-text-ghost);
+
+  --color-ion: var(--a-light-ion);
+  --color-ion-peak: var(--a-light-ion-peak);
+  --color-ion-quiet: var(--a-light-ion-quiet);
+  --color-ion-on-light: var(--a-light-ion-on-light);
+  --color-ion-fill: var(--a-light-ion-fill);
+  --color-on-ion: var(--a-light-on-ion);
+  --color-link: var(--a-light-ion);
+
+  --color-rule: var(--a-light-rule);
+  --color-rule-strong: var(--a-light-rule-strong);
+  --color-rule-ui: var(--a-light-rule-ui);
+  --color-rule-ion: var(--a-light-rule-ion);
+
+  --color-scrim: var(--a-light-scrim);
+  --color-scrim-heavy: var(--a-light-scrim-heavy);
+  --color-backdrop: var(--a-light-backdrop);
+
+  --color-focus: var(--a-light-focus);
+  --color-focus-contrast: var(--a-light-focus-contrast);
+  --color-selection-bg: var(--a-light-selection-bg);
+  --color-selection-text: var(--a-light-selection-text);
+
+  --color-status-live: var(--a-light-status-live);
+  --color-status-progress: var(--a-light-status-progress);
+
+  --color-field-core: var(--a-light-field-core);
+  --color-field-edge: transparent;
+
+  --shadow-panel: var(--a-light-shadow-panel);
+  --grain-opacity: var(--a-light-grain);
+
+  color-scheme: light;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
    * 3. TYPOGRAPHY
    *
-   * NOTE ON FONTS — Phase 1 ships a system stack. No webfont files exist in the
-   * repo yet and adding a Google Fonts <link> would introduce a render-blocking
-   * third-party request that costs us Performance and Best-Practices points.
-   * Phase 2 should self-host two variable fonts and swap only the two custom
-   * properties below; nothing else in the codebase needs to change.
+   * Archivo in two cuts and JetBrains Mono, all self-hosted and subset — see
+   * `public/fonts/SOURCES.md`. The @font-face declarations live in `fonts.css`,
+   * which loads before this file.
    *
-   *   --font-display → an editorial high-contrast serif (e.g. a Didone)
-   *   --font-sans    → a neutral technical grotesque
-   * ─────────────────────────────────────────────────────────────────────────── */
-  --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino,
-    'Book Antiqua', Georgia, Cambria, 'Times New Roman', serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
-    'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', 'Segoe UI Mono',
+   * The system's primary typographic signal is WIDTH CONTRAST: display sets at
+   * 82% width, body at 100%. That is carried by two separate font families
+   * rather than a live `wdth` axis, because the axis is never animated and
+   * pinning it halves the payload. `--font-display` is already the 82% instance,
+   * so display rules must NOT also set `font-stretch`.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+
+  --font-display: 'Archivo Display', 'Archivo Display Fallback', 'Arial Narrow',
+    'Helvetica Neue', system-ui, sans-serif;
+  --font-sans: 'Archivo', 'Archivo Fallback', system-ui, -apple-system, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'Segoe UI Mono',
     Menlo, Consolas, monospace;
 
-  /* Fluid type scale. Each step interpolates between the mobile and desktop size
-   * across the 380px → 1440px viewport range, so there are no jarring breakpoint
-   * jumps. Ratio ≈ 1.25 (major third) at the small end, opening to ≈1.333 at the
-   * display sizes where editorial contrast matters. */
+  /* Fluid scale, 380px → 1440px. Ratio ~1.22 at the reading end, opening to
+   * ~1.34 at display sizes so the compact display can shout without the body
+   * copy drifting large. */
   --text-2xs: clamp(0.69rem, 0.67rem + 0.09vw, 0.75rem);
   --text-xs: clamp(0.78rem, 0.75rem + 0.13vw, 0.86rem);
   --text-sm: clamp(0.88rem, 0.84rem + 0.18vw, 1rem);
-  --text-base: clamp(1rem, 0.95rem + 0.23vw, 1.13rem);
-  --text-md: clamp(1.13rem, 1.05rem + 0.34vw, 1.35rem);
-  --text-lg: clamp(1.27rem, 1.15rem + 0.51vw, 1.62rem);
-  --text-xl: clamp(1.42rem, 1.25rem + 0.74vw, 1.94rem);
-  --text-2xl: clamp(1.6rem, 1.34rem + 1.09vw, 2.33rem);
-  --text-3xl: clamp(1.8rem, 1.43rem + 1.57vw, 2.8rem);
-  --text-4xl: clamp(2.03rem, 1.5rem + 2.22vw, 3.36rem);
-  --text-5xl: clamp(2.28rem, 1.55rem + 3.09vw, 4.03rem);
-  --text-6xl: clamp(2.57rem, 1.55rem + 4.25vw, 4.84rem);
+  --text-base: clamp(1rem, 0.96rem + 0.19vw, 1.09rem);
+  --text-md: clamp(1.13rem, 1.06rem + 0.3vw, 1.3rem);
+  --text-lg: clamp(1.3rem, 1.18rem + 0.5vw, 1.6rem);
+  --text-xl: clamp(1.5rem, 1.31rem + 0.8vw, 2rem);
+  --text-2xl: clamp(1.75rem, 1.42rem + 1.38vw, 2.6rem);
+  --text-3xl: clamp(2.05rem, 1.5rem + 2.3vw, 3.4rem);
+  --text-4xl: clamp(2.4rem, 1.53rem + 3.65vw, 4.5rem);
+  --text-5xl: clamp(2.8rem, 1.4rem + 5.9vw, 6rem);
 
-  /* Line heights */
   --leading-none: 1;
-  --leading-tight: 1.1;
-  --leading-snug: 1.25;
-  --leading-normal: 1.55;
-  --leading-relaxed: 1.7;
+  --leading-display: 0.92;
+  --leading-tight: 1.08;
+  --leading-snug: 1.28;
+  --leading-normal: 1.6;
+  --leading-relaxed: 1.72;
 
-  /* Tracking. Display sizes get negative tracking; small caps/eyebrows get wide
-   * positive tracking — the main typographic signal of the "technical" register. */
-  --tracking-tighter: -0.03em;
-  --tracking-tight: -0.015em;
+  /* Tracking encodes register: negative on display, zero on body, strongly
+   * positive on metadata. A reader can identify what kind of thing they are
+   * looking at before reading it. */
+  --tracking-display: -0.025em;
+  --tracking-tight: -0.012em;
   --tracking-normal: 0;
-  --tracking-wide: 0.04em;
-  --tracking-wider: 0.12em;
-  --tracking-widest: 0.2em;
+  --tracking-wide: 0.06em;
+  --tracking-meta: 0.14em;
+  --tracking-index: 0.22em;
 
-  /* Weights */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-display: 800;
 
-  /* Measure — maximum comfortable line length for reading. */
-  --measure: 68ch;
-  --measure-narrow: 52ch;
+  --measure: 66ch;
+  --measure-narrow: 50ch;
 
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 4. SPACING
-   * A 4px-derived scale. `--space-section` is fluid because vertical rhythm is
-   * what carries the "cinematic" pacing on large screens.
-   * ─────────────────────────────────────────────────────────────────────────── */
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 4. SPACING — 4px derived
+   * ═══════════════════════════════════════════════════════════════════════════ */
   --space-3xs: 0.25rem;
   --space-2xs: 0.5rem;
   --space-xs: 0.75rem;
@@ -142,58 +256,77 @@
   --space-4xl: 8rem;
   --space-5xl: 12rem;
 
-  --space-section: clamp(5rem, 3rem + 10vw, 11rem);
-  --space-section-tight: clamp(3.5rem, 2.5rem + 5vw, 6.5rem);
+  /* The two tokens that carry the pacing. Their ratio is roughly 2:1 at every
+   * width, which is what makes five acts read as five acts rather than as one
+   * long scroll. */
+  --space-act: clamp(5.5rem, 3rem + 11vw, 12rem);
+  --space-block: clamp(3rem, 2rem + 5vw, 6rem);
 
-  /* ───────────────────────────────────────────────────────────────────────────
+  /* ═══════════════════════════════════════════════════════════════════════════
    * 5. LAYOUT
-   * ─────────────────────────────────────────────────────────────────────────── */
-  --layout-max: 90rem; /* 1440px — outer bound of the composition */
-  --layout-content: 72rem; /* 1152px — standard content column */
-  --layout-narrow: 46rem; /* 736px — prose column */
-  --layout-gutter: clamp(1.25rem, 0.5rem + 3.5vw, 4.5rem);
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --layout-max: 90rem; /* 1440px — composition ceiling */
+  --layout-content: 75rem; /* 1200px — content never exceeds this */
+  --layout-text: 46rem; /* 736px prose column */
+  --layout-gutter: clamp(1rem, 0.25rem + 3.2vw, 4rem);
+  --grid-gap: clamp(1rem, 0.5rem + 1.4vw, 2rem);
 
-  --header-height: 4.5rem;
+  --header-height: 4.25rem;
 
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 6. MOTION
+  /* The Aperture unit — the compositional motif that carries GAR-ness without
+   * stamping the monogram anywhere: a framed opening with a hairline edge, an
+   * inset, and one notched corner marking the side content is admitted through. */
+  --aperture-ratio: 3 / 2;
+  --aperture-inset: var(--space-md);
+  --aperture-notch: 1.25rem;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 6. MOTION — vocabulary: ATTRACT · REVEAL · TRANSFORM · DEPTH · SETTLE
    * Mirrored in src/animations/core/tokens.ts — keep both in sync.
-   * ─────────────────────────────────────────────────────────────────────────── */
+   * ═══════════════════════════════════════════════════════════════════════════ */
   --duration-instant: 120ms;
-  --duration-fast: 220ms;
-  --duration-base: 380ms;
-  --duration-slow: 620ms;
-  --duration-slower: 900ms;
+  --duration-fast: 200ms;
+  --duration-base: 340ms;
+  --duration-slow: 560ms;
+  --duration-deep: 900ms;
   --duration-cinematic: 1400ms;
+  --duration-ambient: 6000ms;
 
-  /* Easings. `--ease-out-expo` is the house curve: decisive start, long settle.
-   * `--ease-in-out-quart` is for state changes that must feel mechanical. */
-  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
-  --ease-out-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-attract: cubic-bezier(0.37, 0, 0.63, 1); /* sine in-out, loops */
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1); /* expo out — house curve */
+  --ease-transform: cubic-bezier(0.65, 0, 0.35, 1); /* mechanical in-out */
+  --ease-settle: cubic-bezier(0.33, 1, 0.68, 1); /* soft damping */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1); /* accelerate away */
 
-  /* Standard distance a revealing element travels. */
-  --motion-rise: 1.25rem;
-  --motion-rise-lg: 2.5rem;
+  --stagger-tight: 40ms;
+  --stagger-base: 60ms;
+  --stagger-loose: 90ms;
 
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 7. BORDERS, RADII, ELEVATION
-   * ─────────────────────────────────────────────────────────────────────────── */
-  --radius-sm: 2px;
-  --radius-md: 4px;
-  --radius-lg: 8px;
-  --radius-full: 999px;
+  --motion-rise-sm: 0.5rem;
+  --motion-rise: 0.875rem;
+  --motion-rise-lg: 1.5rem;
+  --motion-rise-max: 2rem; /* hard ceiling for any REVEAL travel */
+
+  --motion-scale-min: 0.96;
+  --motion-scale-max: 1.04;
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 7. BORDERS · RADIUS · ELEVATION
+   * The radius family is deliberately near-square: heavily rounded corners are
+   * the SaaS-card tell, and this system reads as engineered structure.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --radius-none: 0;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-full: 999px; /* status dot only */
 
   --border-hairline: 1px;
+  --border-heavy: 2px;
 
-  --shadow-soft: 0 1px 2px rgb(6 13 22 / 0.4), 0 8px 24px rgb(6 13 22 / 0.28);
-  --shadow-lifted: 0 2px 4px rgb(6 13 22 / 0.45), 0 24px 60px rgb(6 13 22 / 0.4);
-
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 8. Z-INDEX
-   * A named ladder. Never write a bare z-index in a component.
-   * ─────────────────────────────────────────────────────────────────────────── */
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 8. Z-INDEX — a named ladder. Never write a bare z-index in a component.
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --z-field: -1;
   --z-base: 0;
   --z-raised: 10;
   --z-sticky: 100;
@@ -202,18 +335,156 @@
   --z-modal: 400;
   --z-skip-link: 500;
 
-  /* ───────────────────────────────────────────────────────────────────────────
-   * 9. BRAND ASSET GEOMETRY
-   *
-   * The supplied GAR monogram is a 1254 × 1254 PNG whose deep-navy background is
-   * baked in (no alpha channel) and which carries ~28% padding on every side.
-   * Measured: the mark itself occupies 556 × 549px, i.e. 0.443 of the canvas.
-   *
-   * `--brand-mark-ratio` lets <BrandMark> size the *visible mark* rather than the
-   * padded canvas, purely by CSS compositing. The source file is never modified.
-   * If a trimmed or alpha-channel source is supplied later, set this to 1.
-   * ─────────────────────────────────────────────────────────────────────────── */
-  --brand-mark-ratio: 0.443;
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * 9. ACCENT AREA BUDGET — enforceable, not aspirational
+   *   resting state ........ <= 3% of viewport area
+   *   moment peak .......... <= 8% of viewport area
+   *   behind body text ..... 0%
+   * ═══════════════════════════════════════════════════════════════════════════ */
+  --ion-budget-rest: 0.03;
+  --ion-budget-peak: 0.08;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * A · DARK — the secondary theme
+ *
+ * Selected by either signal, which is why the mapping appears twice:
+ *
+ *   1. the OS preference, unless the reader has explicitly chosen light
+ *   2. an explicit `data-theme="dark"`, which beats the OS preference
+ *
+ * CSS has no way to share one declaration block across a media-query boundary,
+ * so the two blocks are duplicated. They are mappings only — every value they
+ * reference is defined exactly once in §1, so the two can only drift if a token
+ * name is added to one and not the other.
+ *
+ * `data-theme` is stamped pre-paint by the inline script in BaseLayout. With no
+ * JavaScript at all, neither attribute is ever set, rule 1 still applies, and a
+ * dark-preferring reader still gets the dark theme.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-surface-sunken: var(--a-dark-surface-sunken);
+    --color-surface: var(--a-dark-surface);
+    --color-surface-alt: var(--a-dark-surface-alt);
+    --color-surface-raised: var(--a-dark-surface-raised);
+    --color-surface-figure: var(--a-dark-surface-figure);
+
+    --color-text-strong: var(--a-dark-text-strong);
+    --color-text: var(--a-dark-text);
+    --color-text-muted: var(--a-dark-text-muted);
+    --color-text-meta: var(--a-dark-text-meta);
+    --color-text-ghost: var(--a-dark-text-ghost);
+
+    --color-ion: var(--a-dark-ion);
+    --color-ion-peak: var(--a-dark-ion-peak);
+    --color-ion-quiet: var(--a-dark-ion-quiet);
+    --color-ion-on-light: var(--a-dark-ion-on-light);
+    --color-ion-fill: var(--a-dark-ion-fill);
+    --color-on-ion: var(--a-dark-on-ion);
+    --color-link: var(--a-dark-ion);
+
+    --color-rule: var(--a-dark-rule);
+    --color-rule-strong: var(--a-dark-rule-strong);
+    --color-rule-ui: var(--a-dark-rule-ui);
+    --color-rule-ion: var(--a-dark-rule-ion);
+
+    --color-scrim: var(--a-dark-scrim);
+    --color-scrim-heavy: var(--a-dark-scrim-heavy);
+    --color-backdrop: var(--a-dark-backdrop);
+
+    --color-focus: var(--a-dark-focus);
+    --color-focus-contrast: var(--a-dark-focus-contrast);
+    --color-selection-bg: var(--a-dark-selection-bg);
+    --color-selection-text: var(--a-dark-selection-text);
+
+    --color-status-live: var(--a-dark-status-live);
+    --color-status-progress: var(--a-dark-status-progress);
+
+    --color-field-core: var(--a-dark-field-core);
+
+    --shadow-panel: var(--a-dark-shadow-panel);
+    --grain-opacity: var(--a-dark-grain);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-surface-sunken: var(--a-dark-surface-sunken);
+  --color-surface: var(--a-dark-surface);
+  --color-surface-alt: var(--a-dark-surface-alt);
+  --color-surface-raised: var(--a-dark-surface-raised);
+  --color-surface-figure: var(--a-dark-surface-figure);
+
+  --color-text-strong: var(--a-dark-text-strong);
+  --color-text: var(--a-dark-text);
+  --color-text-muted: var(--a-dark-text-muted);
+  --color-text-meta: var(--a-dark-text-meta);
+  --color-text-ghost: var(--a-dark-text-ghost);
+
+  --color-ion: var(--a-dark-ion);
+  --color-ion-peak: var(--a-dark-ion-peak);
+  --color-ion-quiet: var(--a-dark-ion-quiet);
+  --color-ion-on-light: var(--a-dark-ion-on-light);
+  --color-ion-fill: var(--a-dark-ion-fill);
+  --color-on-ion: var(--a-dark-on-ion);
+  --color-link: var(--a-dark-ion);
+
+  --color-rule: var(--a-dark-rule);
+  --color-rule-strong: var(--a-dark-rule-strong);
+  --color-rule-ui: var(--a-dark-rule-ui);
+  --color-rule-ion: var(--a-dark-rule-ion);
+
+  --color-scrim: var(--a-dark-scrim);
+  --color-scrim-heavy: var(--a-dark-scrim-heavy);
+  --color-backdrop: var(--a-dark-backdrop);
+
+  --color-focus: var(--a-dark-focus);
+  --color-focus-contrast: var(--a-dark-focus-contrast);
+  --color-selection-bg: var(--a-dark-selection-bg);
+  --color-selection-text: var(--a-dark-selection-text);
+
+  --color-status-live: var(--a-dark-status-live);
+  --color-status-progress: var(--a-dark-status-progress);
+
+  --color-field-core: var(--a-dark-field-core);
+
+  --shadow-panel: var(--a-dark-shadow-panel);
+  --grain-opacity: var(--a-dark-grain);
+
+  color-scheme: dark;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+ * REDUCED MOTION — token-level floor.
+ *
+ * Collapsing durations is the *floor* of the reduced-motion system, not the
+ * system itself: the compositions change too, and each sequence authors its own
+ * still or stepped alternative. This block only guarantees that nothing that
+ * slipped through still moves.
+ * ───────────────────────────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 1ms;
+    --duration-fast: 1ms;
+    --duration-base: 1ms;
+    --duration-slow: 1ms;
+    --duration-deep: 1ms;
+    --duration-cinematic: 1ms;
+    --duration-ambient: 1ms;
+    --stagger-tight: 0ms;
+    --stagger-base: 0ms;
+    --stagger-loose: 0ms;
+    --motion-rise-sm: 0;
+    --motion-rise: 0;
+    --motion-rise-lg: 0;
+    --motion-rise-max: 0;
+    --motion-scale-min: 1;
+    --motion-scale-max: 1;
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -223,11 +494,15 @@
  * Keep this table authoritative:
  *
  *   sm    →  40rem   (640px)   large phone / small tablet portrait
- *   md    →  48rem   (768px)   tablet portrait
- *   lg    →  64rem   (1024px)  tablet landscape / small laptop
+ *   md    →  48rem   (768px)   inline navigation appears; the Act Index retires
+ *   lg    →  64rem   (1024px)  the spine rail appears; the hero becomes two
+ *                              columns; pinning becomes *available*
  *   xl    →  80rem   (1280px)  desktop
  *   2xl   →  96rem   (1536px)  wide desktop
  *
- * Layout-shifting behaviour switches at `lg`; that is the boundary where pinned
- * and horizontal sequences may be enabled (see animations/core/context.ts).
+ * One further switch is not a device breakpoint but a legibility floor:
+ *
+ *   44rem (704px)  the Surface → Logic → System figure swaps its stacked
+ *                  interpretation for the horizontal one. Established by looking
+ *                  at the figure, not by picking a round number.
  * ───────────────────────────────────────────────────────────────────────────── */

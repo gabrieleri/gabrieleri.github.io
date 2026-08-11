@@ -1,53 +1,172 @@
 /**
- * UTILITIES
+ * UTILITIES — the layout primitives
  * ─────────────────────────────────────────────────────────────────────────────
- * A deliberately tiny set of layout primitives. This is not a utility framework:
- * component-specific styling belongs in the component's own <style> block, which
- * Astro scopes automatically. These exist only for patterns repeated across many
- * unrelated components.
+ * A deliberately small set. This is not a utility framework: component-specific
+ * styling belongs in the component's own <style> block, which Astro scopes
+ * automatically. These exist only for the structural patterns that every act
+ * shares, and which must be identical across all of them.
  */
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * CONTAINERS
- * ───────────────────────────────────────────────────────────────────────────── */
+/* ═════════════════════════════════════════════════════════════════════════════
+ * THE WRAP — horizontal containment
+ *
+ * The 1920px failure mode this prevents: content that keeps growing with the
+ * viewport, so paragraphs run to 110 characters and the composition stops having
+ * a centre. Above roughly 1250px it is the content maximum, not the gutter, that
+ * governs the margin — at 1920 the content is identical to 1440 and the extra
+ * 720px goes to the margins and the field.
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
-.container {
+.wrap {
   inline-size: 100%;
-  max-inline-size: var(--layout-content);
+  max-inline-size: calc(var(--layout-content) + 2 * var(--layout-gutter));
   margin-inline: auto;
   padding-inline: var(--layout-gutter);
 }
 
-.container--wide {
-  max-inline-size: var(--layout-max);
+.wrap--wide {
+  max-inline-size: calc(var(--layout-max) + 2 * var(--layout-gutter));
 }
 
-.container--narrow {
-  max-inline-size: var(--layout-narrow);
+.wrap--text {
+  max-inline-size: calc(var(--layout-text) + 2 * var(--layout-gutter));
 }
 
-/* Full-bleed escape hatch for an element inside a container. */
-.container--bleed {
-  inline-size: 100vw;
-  max-inline-size: 100vw;
-  margin-inline: calc(50% - 50vw);
-  padding-inline: 0;
+/* ═════════════════════════════════════════════════════════════════════════════
+ * THE SPINE
+ *
+ * A persistent left rail holding act numbers, eyebrows and metadata, so every
+ * act begins from the same alignment anchor and the reader always knows which
+ * act they are in.
+ *
+ * Below 1024px the rail COLLAPSES and its content becomes an inline prefix above
+ * the title. It never becomes a narrow squeezed column — a 4rem rail at tablet
+ * width would starve the content and read as a bug rather than as a system.
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+.spine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-sm);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * STACK — vertical rhythm via the owl selector.
- * Set `--stack-gap` on the container to tune.
- * ───────────────────────────────────────────────────────────────────────────── */
-
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--stack-gap, var(--space-md));
+.spine > .spine__rail {
+  grid-column: 1;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * RULE — the hairline divider used to separate editorial blocks.
- * ───────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 64rem) {
+  .spine {
+    grid-template-columns: clamp(7rem, 11vw, 11rem) minmax(0, 1fr);
+    gap: var(--grid-gap);
+    align-items: start;
+  }
+
+  /* Sticky so the act number stays with the reader for the length of the act.
+   * `start` rather than a fixed offset keeps it clear of the header. */
+  .spine__rail {
+    position: sticky;
+    inset-block-start: calc(var(--header-height) + var(--space-md));
+  }
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * ACTS
+ *
+ * Act boundaries are marked by a hairline at the top of each act, NOT by
+ * alternating background colours. Bands (`--color-surface-alt`) are reserved for
+ * the rare case where an act genuinely needs to feel like a different room.
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+.act {
+  position: relative;
+  padding-block: var(--space-act);
+}
+
+.act + .act {
+  border-block-start: var(--border-hairline) solid var(--color-rule);
+}
+
+.act--band {
+  background-color: var(--color-surface-alt);
+}
+
+.act__block + .act__block {
+  margin-block-start: var(--space-block);
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * THE APERTURE UNIT
+ *
+ * The compositional motif that carries GAR-ness without stamping the monogram
+ * anywhere: a framed opening with a hairline edge and one notched corner. The
+ * notch marks the side content is admitted through.
+ *
+ * This and the spine are the two carriers of the brand geometry, and NEITHER of
+ * them is the logo. Together they say "framed opening on a fixed structure".
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+.aperture {
+  position: relative;
+  border: var(--border-hairline) solid var(--color-rule-ui);
+  --notch: var(--aperture-notch);
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--notch)) 0,
+    100% var(--notch),
+    100% 100%,
+    0 100%
+  );
+}
+
+.aperture--ion {
+  border-color: var(--color-rule-ion);
+}
+
+.aperture--open {
+  box-shadow: inset 0 0 60px -24px var(--color-ion);
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * STATUS
+ *
+ * Two states only, because the work register needs exactly two. The dot is never
+ * the only signal — the label text always says the same thing in words, so the
+ * state survives greyscale and does not depend on colour perception.
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-meta);
+  text-transform: uppercase;
+  color: var(--color-text-meta);
+}
+
+.status::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-status-progress);
+  flex: none;
+}
+
+.status[data-state='live'] {
+  color: var(--color-text);
+}
+
+.status[data-state='live']::before {
+  background-color: var(--color-status-live);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-ion) 16%, transparent);
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * SMALL SHARED PIECES
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 .rule {
   inline-size: 100%;
@@ -56,10 +175,14 @@
   background-color: var(--color-rule);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * FLOW — margin-based sibling spacing, for author-controlled content.
- * ───────────────────────────────────────────────────────────────────────────── */
+/* Vertical rhythm via a flex gap. Set `--stack-gap` on the container to tune. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stack-gap, var(--space-md));
+}
 
+/* Margin-based sibling spacing, for author-controlled content. */
 .flow > * + * {
   margin-block-start: var(--flow-gap, var(--space-md));
 }

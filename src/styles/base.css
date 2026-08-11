@@ -1,20 +1,41 @@
 /**
  * BASE
  * ─────────────────────────────────────────────────────────────────────────────
- * Global surface styling, focus management, and the HTML-first motion contract.
+ * Global surface styling, focus management, the ambient field, and the
+ * HTML-first motion contract.
  */
 
 html {
   background-color: var(--color-surface);
-  color-scheme: dark;
 }
 
 body {
   background-color: var(--color-surface);
-  /* Belt and braces against horizontal overflow from any pinned/translated
-   * sequence added later. Never use `overflow: hidden` here — it breaks
-   * position: sticky and scroll-driven animation in some engines. */
+  color: var(--color-text);
+
+  /*
+   * `clip`, never `hidden`.
+   *
+   * `overflow-x: hidden` on the body creates a scroll container, which silently
+   * breaks `position: sticky` and scroll-driven animation in several engines —
+   * the sticky header stops sticking and pinned sequences detach. `clip` cuts
+   * the overflow without establishing a scroll container.
+   *
+   * This is a BACKSTOP, not a fix. Nothing in the page is permitted to be wider
+   * than the viewport in the first place; if something is, find the sizing bug
+   * rather than relying on this rule to hide it.
+   *
+   * The one intentional exception is the identity act's substrate, which is
+   * oversized and cropped by its OWN clipping container — never by this rule.
+   * The distinction matters: a crop inside a container that clips is a
+   * technique, while an element escaping to the viewport is a bug that this
+   * declaration would hide rather than solve.
+   */
   overflow-x: clip;
+
+  /* The ambient field paints behind everything and must reach the edges. */
+  position: relative;
+  isolation: isolate;
 }
 
 ::selection {
@@ -22,28 +43,109 @@ body {
   color: var(--color-selection-text);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * FOCUS
- * A single, always-visible focus treatment. The double ring guarantees contrast
- * against both navy and gold surfaces. Never set `outline: none` anywhere.
- * ───────────────────────────────────────────────────────────────────────────── */
+/* ═════════════════════════════════════════════════════════════════════════════
+ * THE AMBIENT FIELD
+ *
+ * One page-level atmospheric layer. Not per-section, not per-component: a single
+ * fixed element behind the whole document, so the page reads as one room rather
+ * than as a stack of separately-lit boxes.
+ *
+ * It is the only place in the system with a continuous loop (ATTRACT), and the
+ * loop is deliberately slow and low-amplitude — an opacity drift, nothing that
+ * moves. It is held to the resting accent budget of 3% of viewport area.
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
-  border-radius: var(--radius-sm);
+.field {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-field);
+  pointer-events: none;
+  background:
+    radial-gradient(90% 70% at 72% 8%, var(--color-field-core) 0%, transparent 58%),
+    linear-gradient(180deg, var(--color-surface-sunken) 0%, var(--color-surface) 62%);
 }
 
-/* Only suppress the ring for pointer users who did not navigate by keyboard —
- * :focus-visible already does this; this rule just removes the legacy UA ring. */
+.field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    38% 30% at 70% 14%,
+    color-mix(in srgb, var(--color-ion) 8%, transparent),
+    transparent 70%
+  );
+  animation: field-breathe var(--duration-ambient) var(--ease-attract) infinite;
+}
+
+@keyframes field-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/*
+ * Choreography follows capability. On touch there is no pointer to reward and
+ * the battery cost of a permanently-animating compositor layer is real, so the
+ * loop stops and the field simply rests.
+ */
+@media (hover: none) {
+  .field::after {
+    animation: none;
+    opacity: 0.8;
+  }
+}
+
+/* At the 320px floor the travelling accent reads as noise rather than as
+ * atmosphere. */
+@media (max-width: 22.5rem) {
+  .field::after {
+    display: none;
+  }
+}
+
+/*
+ * Grain. A 180px tile of monochrome fractal noise as an inline data URI —
+ * roughly 300 bytes, rasterised once by the engine and then repeated, so it
+ * costs no request and no decode of a large raster.
+ *
+ * It should read as surface, not as texture. If it is noticeable at a glance,
+ * the opacity is wrong. The light theme carries far less of it than the dark
+ * one, because grain on a pale ground reads as dirt rather than as material.
+ */
+.field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* ═════════════════════════════════════════════════════════════════════════════
+ * FOCUS
+ * A single, always-visible focus treatment. Never set `outline: none` anywhere
+ * except on the programmatically-focused <main>, which has its own rule.
+ * ═════════════════════════════════════════════════════════════════════════════ */
+
+:focus-visible {
+  outline: var(--border-heavy) solid var(--color-focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-xs);
+}
+
+/* :focus-visible already limits the ring to keyboard users; this only removes
+ * the legacy UA ring for pointer focus. */
 :focus:not(:focus-visible) {
   outline: none;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
- * SKIP LINK
- * Present in the DOM at all times, visually hidden until focused.
- * ───────────────────────────────────────────────────────────────────────────── */
+/* ═════════════════════════════════════════════════════════════════════════════
+ * SKIP LINK — present in the DOM at all times, visually hidden until focused.
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 .skip-link {
   position: fixed;
@@ -51,17 +153,20 @@ body {
   inset-inline-start: var(--space-sm);
   z-index: var(--z-skip-link);
   padding: var(--space-xs) var(--space-md);
-  background-color: var(--color-accent);
-  color: var(--color-focus-contrast);
-  font-size: var(--text-sm);
+
+  background-color: var(--color-ion-fill);
+  color: var(--color-on-ion);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   font-weight: var(--weight-medium);
-  letter-spacing: var(--tracking-wide);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lifted);
+  letter-spacing: var(--tracking-meta);
+  text-transform: uppercase;
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-panel);
 
   /* Moved off-screen rather than display:none so it stays focusable. */
   transform: translateY(calc(-100% - var(--space-lg)));
-  transition: transform var(--duration-fast) var(--ease-out-expo);
+  transition: transform var(--duration-fast) var(--ease-reveal);
 }
 
 .skip-link:focus-visible {
@@ -69,9 +174,9 @@ body {
   outline-color: var(--color-text-strong);
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/* ═════════════════════════════════════════════════════════════════════════════
  * VISUALLY HIDDEN
- * ───────────────────────────────────────────────────────────────────────────── */
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 .visually-hidden:not(:focus):not(:active) {
   position: absolute;
@@ -80,9 +185,10 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  border: 0;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/* ═════════════════════════════════════════════════════════════════════════════
  * THE MOTION CONTRACT
  *
  * This is the most important block in the stylesheet. Read before adding any
@@ -97,19 +203,19 @@ body {
  *   2. the user has not requested reduced motion.
  *
  * `.js` is the project's single "JavaScript is available" flag. It also gates the
- * mobile navigation disclosure in Header.astro, for the same reason: never show a
- * collapsed state that only script can expand.
+ * mobile Act Index disclosure, for the same reason: never show a collapsed state
+ * that only script can expand.
  *
  * Consequences, all intentional:
- *   • No JavaScript        → everything is readable. Nothing to un-hide.
- *   • JS fails to load     → same.
- *   • GSAP chunk 404s      → same.
+ *   • No JavaScript          → everything is readable. Nothing to un-hide.
+ *   • JS fails to load       → same.
+ *   • GSAP chunk 404s        → same.
  *   • prefers-reduced-motion → same, with no layout jump.
  *   • JS present + motion OK → elements start hidden with no flash of content,
  *                              because the class is applied pre-paint.
  *
  * Never invert this by hiding elements unconditionally and revealing them in JS.
- * ───────────────────────────────────────────────────────────────────────────── */
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 .js [data-reveal] {
   opacity: 0;
@@ -130,15 +236,15 @@ body {
   will-change: auto;
 }
 
-/* Locks background scroll while the mobile navigation panel is open. */
-.has-open-nav {
+/* Locks background scroll while the mobile Act Index covers the viewport. */
+.has-open-index {
   overflow: hidden;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/* ═════════════════════════════════════════════════════════════════════════════
  * THE INTRO CONTRACT
  *
- * The same rule as `[data-reveal]` above, with one extra condition and one extra
+ * The same rule as `[data-reveal]`, with one extra condition and one extra
  * safeguard.
  *
  * `[data-reveal]` is hidden whenever `.js` is present, because *something* will
@@ -148,8 +254,8 @@ body {
  * all on a repeat visit. So it is armed by its own class rather than by `.js`:
  *
  *   .is-intro        an opening sequence is armed; hero content starts hidden
- *   .is-intro-full   ...the complete cinematic sequence, with the centred mark
- *   .is-intro-short  ...the abbreviated one, hero only, ~400ms
+ *   .is-intro-full   ...the complete sequence
+ *   .is-intro-short  ...the abbreviated one, ~400ms
  *
  * Those classes are stamped pre-paint by the inline script in BaseLayout, which
  * also owns a watchdog that strips them again if nothing has claimed the intro
@@ -166,13 +272,8 @@ body {
  *   <p data-intro="rise">     fade + rise
  *   <span data-intro="line">  slides up from inside an overflow-clipped parent
  *   <a  data-intro="header">  header entrance; full sequence only
- * ───────────────────────────────────────────────────────────────────────────── */
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
-/*
- * The header is excluded here and handled by its own rule below. It is the one
- * intro target that must stay visible during the *short* sequence, and a bare
- * `[data-intro]` selector would hide it in both.
- */
 html.is-intro [data-intro]:not([data-intro='header']) {
   opacity: 0;
   will-change: opacity, transform;
@@ -183,16 +284,15 @@ html.is-intro [data-intro='rise'] {
 }
 
 /*
- * 115% rather than 100%. The clipping parent carries extra block padding so the
- * display serif's ascenders and descenders are not shaved (see Hero.astro), and
- * the sliding line has to clear that padding as well as its own height. A
- * percentage resolves against the sliding element's own box, so this stays
- * correct when the line wraps onto a second row on a narrow viewport — where a
- * fixed `em` distance would only move it down by one line and leave the rest
- * showing.
+ * 112% rather than 100%. The clipping parent carries extra block padding so the
+ * display face's ascenders and descenders are not shaved, and the sliding line
+ * has to clear that padding as well as its own height. A percentage resolves
+ * against the sliding element's own box, so this stays correct when the line
+ * wraps onto a second row on a narrow viewport — where a fixed `em` distance
+ * would only move it down by one line and leave the rest showing.
  */
 html.is-intro [data-intro='line'] {
-  transform: translate3d(0, 115%, 0);
+  transform: translate3d(0, 112%, 0);
 }
 
 /*
@@ -211,21 +311,21 @@ html.is-intro [data-intro][data-intro-done] {
   will-change: auto;
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/* ═════════════════════════════════════════════════════════════════════════════
  * REDUCED MOTION
  *
- * Two layers of defence:
- *   • CSS here neutralises transitions/animations declared anywhere.
- *   • JS side, gsap.matchMedia() only builds timelines under
- *     `(prefers-reduced-motion: no-preference)` — see animations/core/context.ts.
+ * Three layers of defence:
+ *   • the token floor in tokens.css collapses every duration and travel token;
+ *   • the rules here undo every from-state declared above;
+ *   • on the JS side, gsap.matchMedia() only builds timelines under
+ *     `(prefers-reduced-motion: no-preference)`.
  *
- * We reduce motion rather than remove all feedback: opacity changes and colour
- * transitions are vestibular-safe and are kept short rather than killed, so the
- * interface still confirms interaction.
- * ───────────────────────────────────────────────────────────────────────────── */
+ * Motion is REDUCED, not stripped: opacity and colour transitions are
+ * vestibular-safe and are kept near-instant rather than killed, so the interface
+ * still confirms interaction. Anything that translates, scales or loops stops.
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
-  /* Undo the reveal from-state entirely. */
   .js [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
@@ -245,14 +345,9 @@ html.is-intro [data-intro][data-intro-done] {
     will-change: auto !important;
   }
 
-  .brand-intro {
-    display: none !important;
-  }
-
-  /* The hero's atmosphere is held at zero only to protect the centred mark. No
-   * mark, no reason to hold it. */
-  html.is-intro-full .hero__backdrop {
-    opacity: 1 !important;
+  .field::after {
+    animation: none;
+    opacity: 0.8;
   }
 
   *,
@@ -264,8 +359,6 @@ html.is-intro [data-intro][data-intro-done] {
     scroll-behavior: auto !important;
   }
 
-  /* Colour and opacity feedback is retained, just made near-instant above.
-   * Anything that translates or scales is fully disabled. */
   html {
     scroll-behavior: auto !important;
   }
@@ -277,9 +370,15 @@ html.is-intro [data-intro][data-intro-done] {
   }
 }
 
-/* ─────────────────────────────────────────────────────────────────────────────
+/*
+ * Fragment navigation must clear the sticky header. This is `scroll-padding` on
+ * the scroll container in reset.css, NOT `scroll-margin` on the targets — doing
+ * both would offset every anchor twice.
+ */
+
+/* ═════════════════════════════════════════════════════════════════════════════
  * PRINT
- * ───────────────────────────────────────────────────────────────────────────── */
+ * ═════════════════════════════════════════════════════════════════════════════ */
 
 @media print {
   .js [data-reveal],
@@ -289,12 +388,12 @@ html.is-intro [data-intro][data-intro-done] {
   }
 
   .site-header,
-  .site-footer__meta,
   .skip-link,
-  .brand-intro,
-  .hero__grain,
-  .hero__light {
-    display: none;
+  .field,
+  .act-index,
+  .theme-toggle,
+  .site-footer__meta {
+    display: none !important;
   }
 
   body {

@@ -3,13 +3,15 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * Imported once, by BaseLayout.astro. Order is significant:
  *
- *   1. tokens      — custom properties everything else depends on
- *   2. reset       — normalise UA defaults
- *   3. typography  — the type system
- *   4. base        — surfaces, focus, and the motion contract
- *   5. utilities   — shared layout primitives (last, so they can win)
+ *   1. fonts      — @font-face declarations, before anything reads --font-*
+ *   2. tokens     — custom properties everything else depends on
+ *   3. reset      — normalise UA defaults
+ *   4. typography — the type system
+ *   5. base       — surfaces, focus, the field, and the motion contract
+ *   6. utilities  — shared layout primitives (last, so they can win)
  */
 
+@import './fonts.css';
 @import './tokens.css';
 @import './reset.css';
 @import './typography.css';
