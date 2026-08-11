@@ -1,0 +1,156 @@
+---
+/**
+ * GAR MARK
+ * ───────────────────────────────────────────────────────────────────────────
+ * The monogram, as vector.
+ *
+ * THE ARTWORK IS NOT REDRAWN. Every coordinate below is byte-identical to the
+ * delivered source file. What changed is the CONTAINER CONTRACT and nothing
+ * else — the three defects that made the delivered file unusable on the web:
+ *
+ *   1. THE 1.500x VERTICAL STRETCH. The source declares
+ *      `viewBox="… 601.8401 642.2908"` (ratio 0.937) but `width="616.284pt"
+ *      height="986.559pt"` (ratio 0.625), and then sets
+ *      `preserveAspectRatio="none"` so the contradiction renders as distortion
+ *      rather than being corrected:
+ *
+ *          scaleX = 616.284 / 601.8401 = 1.024
+ *          scaleY = 986.559 / 642.2908 = 1.536
+ *          distortion = 1.536 / 1.024 = 1.500 exactly
+ *
+ *      Rendered as authored, every vertical dimension is half again too large
+ *      and the bowl reads as an ellipse rather than a circle. This is the file
+ *      rendering incorrectly, not a stylistic option: no CSS sizing can undo it,
+ *      because `preserveAspectRatio="none"` discards the aspect information
+ *      before CSS ever sees it. Dropping the contradictory width/height and the
+ *      `preserveAspectRatio` override restores the true proportion. The viewBox
+ *      is kept exactly as delivered — it is already precisely the ink box.
+ *
+ *   2. THE FILL COULD NOT BE THEMED. The source fills from a `<linearGradient>`
+ *      with a single stop, `rgb(8,37,74)`. That renders as flat #08254A and is
+ *      immovable — it cannot follow a theme, a surface or a hover state. It is
+ *      replaced by `currentColor`, which is the same flat fill expressed in a
+ *      way one file can serve every palette and both themes.
+ *
+ *   3. `<title>dentro</title>` — editor residue. A screen reader announced the
+ *      mark as "dentro". Removed; the accessible name is now governed by the
+ *      `label` prop and defaults to decorative.
+ *
+ * Also removed: the `bx:` editor namespace attributes and an empty `style=""`.
+ * Nothing else.
+ *
+ * PART IDS
+ * The three paths are named geometrically, from a measured render — NOT as G, A
+ * and R, because the file does not separate the letters that way and nothing in
+ * this project decides that it does:
+ *
+ *   gar-mass      the G bowl plus the interlocked A/R diagonal; carries the
+ *                 aperture slot on the upper right
+ *   gar-shoulder  the upper-right wedge closing the R bowl at the G's terminal
+ *   gar-spur      the small lower wedge inside the counter
+ *
+ * Naming them makes per-part motion available WITHOUT reconstructing any
+ * letterform. Ids are scoped with a unique suffix because this component can
+ * appear more than once per document and duplicate ids would be invalid.
+ *
+ * A NOTE ON THE COUNTER
+ * Flood-filling a render from the border reaches every non-ink pixel: the mark
+ * has ZERO enclosed counters — the G's mouth connects its interior to the
+ * outside. There is no closed aperture to look *through*, and the largest disc
+ * that fits inside is about 32% of the mark's width. Anything that tries to
+ * place content "inside" the monogram will not work; the aperture unit in
+ * `utilities.css` is the motif that carries that idea instead.
+ */
+interface Props {
+  /**
+   * Rendered size as a CSS length — the mark's BLOCK size. The inline size is
+   * derived from the true aspect ratio, so the artwork can never be stretched by
+   * a call site passing mismatched dimensions.
+   */
+  size?: string;
+  /**
+   * Accessible name. Omit (or pass null) when the mark is decorative and an
+   * adjacent text label already names the thing — the usual case in the
+   * masthead, where the anchor itself carries the name.
+   */
+  label?: string | null;
+  class?: string;
+}
+
+const { size = '1.6rem', label = null, class: className } = Astro.props;
+
+const isDecorative = label === null;
+
+/**
+ * Unique per instance so two marks on one page cannot collide. `crypto` is not
+ * needed — this only has to be unique within a document, not unguessable.
+ */
+const uid = Math.random().toString(36).slice(2, 8);
+---
+
+<svg
+  class:list={['gar-mark', className]}
+  viewBox="199.0799 178.8547 601.8401 642.2908"
+  fill="currentColor"
+  role={isDecorative ? undefined : 'img'}
+  aria-hidden={isDecorative ? 'true' : undefined}
+  aria-label={isDecorative ? undefined : label}
+  focusable="false"
+  style={`--gar-size: ${size};`}
+  data-gar-mark
+>
+  {/*
+    The group transform is the source's own font/trace export signature: a 10x
+    coordinate space, Y-flipped. It is reproduced verbatim rather than baked into
+    the path data, so the coordinates stay comparable to the delivered file.
+  */}
+  <g transform="matrix(0.1, 0, 0, -0.1, -11.945076344760423, 1331.8690582474771)">
+    <path
+      id={`gar-mass-${uid}`}
+      class="gar-mark__mass"
+      data-gar-part="mass"
+      d="M 4830 11519 C 4470 11488 4094 11383 3736 11216 C 3205 10968 2698 10489 2418 9970 C 2266 9688 2153 9316 2120 8981 C 2107 8849 2107 8567 2120 8425 C 2171 7879 2383 7378 2751 6940 C 3113 6508 3577 6186 4085 6014 C 4417 5901 4708 5847 5059 5834 C 5150 5830 5255 5830 5293 5834 L 5360 5842 L 5360 7078 L 5360 8314 L 5448 8229 C 5624 8059 6116 7590 6257 7457 L 6328 7390 L 5949 7390 L 5569 7390 L 5581 7368 C 5603 7326 5751 7098 5889 6892 C 6638 5777 6877 5425 6894 5412 C 6905 5403 7399 5260 7710 5176 C 7801 5151 7896 5124 7923 5116 C 7949 5108 7970 5105 7970 5109 C 7970 5116 7941 5153 7761 5375 C 7600 5573 7128 6182 6841 6560 L 6731 6705 L 7041 6708 L 7350 6710 L 7437 6813 C 7486 6869 7540 6934 7558 6957 L 7590 6998 L 7373 7202 C 7253 7313 7009 7542 6830 7709 C 6651 7877 6444 8070 6370 8139 C 6296 8208 6190 8308 6135 8360 C 6080 8412 5992 8495 5940 8545 C 5619 8847 5545 8918 5132 9320 C 4959 9488 4815 9626 4812 9628 C 4808 9629 4806 8953 4808 8125 C 4809 7173 4807 6620 4801 6620 C 4770 6620 4566 6665 4480 6690 C 3766 6903 3194 7440 2982 8100 C 2911 8320 2890 8461 2890 8713 C 2890 9252 3086 9730 3469 10124 C 3667 10327 3873 10475 4137 10602 C 4798 10922 5554 10902 6230 10549 C 6478 10419 6661 10279 6882 10051 L 7029 9900 L 7445 9902 L 7861 9905 L 7792 10022 C 7452 10592 6999 10991 6371 11271 C 5922 11471 5344 11564 4830 11519 Z"
+    ></path>
+    <path
+      id={`gar-shoulder-${uid}`}
+      class="gar-mark__shoulder"
+      data-gar-part="shoulder"
+      d="M 5727.99 9011.6 C 5727.99 9005.6 6461.177 8310 6461.177 8310 L 6888 8310 L 7330 8310 L 7330 8287 C 7330 8253 7265 8004 7237 7930 C 7224 7894 7191 7820 7164 7766 L 7122.646 7680.859 C 7122.646 7680.859 7689 7140 7694 7138 C 7708 7133 7828 7348 7895 7497 C 8081 7910 8159 8386 8118 8868 L 8106 9010 L 6918 9010 C 6265 9010 5727.99 9014.6 5727.99 9011.6 Z"
+    ></path>
+    <path
+      id={`gar-spur-${uid}`}
+      class="gar-mark__spur"
+      data-gar-part="spur"
+      d="M 5765 6669 C 5716 6653 5633 6631 5583 6619 L 5490 6598 L 5490 6225 L 5490 5853 L 5588 5866 C 5718 5884 5822 5905 5960 5941 C 6083 5973 6280 6037 6293 6049 C 6297 6053 6266 6106 6224 6166 C 6182 6226 6085 6368 6008 6482 C 5932 6596 5862.249 6695.689 5858.249 6697.689 C 5854.249 6699.689 5815 6684 5765 6669 Z"
+    ></path>
+  </g>
+</svg>
+
+<style>
+  /*
+   * The block size is what a call site asks for; the inline size is DERIVED from
+   * the true 601.8401 / 642.2908 ratio rather than being passed in separately.
+   * That is the whole point: with only one dimension under external control,
+   * there is no call site that can reintroduce the 1.5x stretch by accident.
+   */
+  .gar-mark {
+    display: block;
+    block-size: var(--gar-size);
+    inline-size: calc(var(--gar-size) * (601.8401 / 642.2908));
+    flex: none;
+    color: currentColor;
+    overflow: visible;
+  }
+
+  /*
+   * Per-part transform origins, set once here so a motion module never has to
+   * guess them. Parts are transformed individually only where the choreography
+   * genuinely calls for it; the default is that the mark moves as one object.
+   */
+  .gar-mark__mass,
+  .gar-mark__shoulder,
+  .gar-mark__spur {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+</style>

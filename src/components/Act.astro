@@ -1,0 +1,84 @@
+---
+/**
+ * ACT
+ * ───────────────────────────────────────────────────────────────────────────
+ * The structural wrapper for every act after the first. Guarantees the four
+ * things that are easy to get subtly different when written by hand five times:
+ *
+ *   • a landmark with an accessible name (`aria-labelledby` → the act title)
+ *   • the spine: the act number and structural label on a persistent left rail
+ *   • the act's vertical rhythm, from one token
+ *   • a stable id for fragment navigation and for the scroll spy to target
+ *
+ * The heading LEVEL is fixed at h2, because every act sits below the single h1
+ * in the identity act. The heading's visual SIZE comes from `.display-act`.
+ * Level and size are decoupled on purpose — see typography.css.
+ *
+ * The identity act does NOT use this component. It carries the h1, has no spine
+ * and has its own full-height composition, so wrapping it here would mean adding
+ * escape hatches for every one of those differences.
+ */
+import type { Act } from '../consts';
+
+interface Props {
+  act: Act;
+  /** Alternate ground, for the rare act that must feel like a different room. */
+  band?: boolean;
+  class?: string;
+}
+
+const { act, band = false, class: className } = Astro.props;
+
+const headingId = `${act.id}-title`;
+---
+
+<section
+  class:list={['act', band && 'act--band', className]}
+  id={act.id}
+  aria-labelledby={headingId}
+  data-act={act.id}
+>
+  <div class="wrap spine">
+    {/*
+      The spine rail. It carries the act's NUMBER and its STRUCTURAL NAME
+      ("02 — Proof"), which is different information from the act's title
+      ("Selected work"): one says where you are in the composition, the other
+      says what you are reading. Both are visible; only the title names the
+      landmark.
+    */}
+    <div class="spine__rail">
+      <p class="eyebrow act__marker" data-reveal>
+        <span class="act__marker-index">{act.index}</span>
+        <span class="act__marker-dash" aria-hidden="true">—</span>
+        <span>{act.label}</span>
+      </p>
+    </div>
+
+    <div class="act__content">
+      <h2 class="display-act" id={headingId} data-reveal="rise">{act.title}</h2>
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .act__marker {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2xs);
+  }
+
+  .act__marker-index {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    color: var(--color-ion);
+  }
+
+  .act__marker-dash {
+    color: var(--color-text-ghost);
+  }
+
+  .act__content > :global(* + *) {
+    margin-block-start: var(--space-md);
+  }
+</style>

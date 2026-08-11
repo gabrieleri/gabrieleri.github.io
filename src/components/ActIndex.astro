@@ -1,0 +1,329 @@
+---
+/**
+ * MOBILE ACT INDEX
+ * ───────────────────────────────────────────────────────────────────────────
+ * The small-viewport navigation: not a hamburger menu of three links, but an
+ * index of the five acts, numbered, showing which one the reader is currently in.
+ *
+ * WHY A NATIVE <dialog>
+ * `showModal()` gives four things that are laborious and easy to get subtly
+ * wrong by hand, and it gives them from the platform rather than from our code:
+ *
+ *   • a real focus trap, including into browser UI
+ *   • Escape to close, at the right point in the event order
+ *   • the rest of the document made inert — background links are genuinely
+ *     unreachable by pointer, keyboard and assistive technology, not merely
+ *     covered by a scrim
+ *   • the top layer, so no z-index in the project can ever paint over it
+ *
+ * Focus RESTORATION is also handled by the platform: `close()` returns focus to
+ * whatever opened the dialog. The script below still calls `.focus()` explicitly
+ * on close, because a dialog closed by the Escape key in some engines restores
+ * focus to <body> rather than to the trigger.
+ *
+ * PROGRESSIVE ENHANCEMENT
+ * A `<dialog>` without `open` is `display: none`, so this element is invisible
+ * with no JavaScript — which is exactly why it is NOT the only way to reach the
+ * destinations. Below 48rem, the masthead's own navigation list stays visible
+ * and usable whenever `.js` is absent (see Header.astro). Nothing is ever hidden
+ * from a visitor who lacks the script that would reveal it.
+ *
+ * SHORT VIEWPORTS AND LANDSCAPE
+ * The list is bottom-aligned in a flex column so it sits under the thumb, but it
+ * is allowed to scroll rather than being clipped: on a 320x568 phone in
+ * landscape (568x320) five rows plus the header do not fit, and a list that
+ * cannot scroll would strand the last two acts off-screen. `dvh` rather than
+ * `vh` so the collapsing mobile URL bar does not change the answer mid-scroll.
+ */
+import { ACTS } from '../consts';
+---
+
+<dialog class="act-index" data-act-index aria-label="Section index">
+  <div class="act-index__inner">
+    <div class="act-index__head">
+      <span class="eyebrow eyebrow--ion">Index</span>
+
+      <button class="act-index__close" type="button" data-act-index-close>
+        <span aria-hidden="true">Close</span>
+        <span class="visually-hidden">Close section index</span>
+      </button>
+    </div>
+
+    {/*
+      A real <nav> inside the dialog. The dialog carries the modal semantics; the
+      nav carries the "this is a set of destinations" semantics. Both are needed —
+      a landmark alone would not trap focus, and a dialog alone would not tell a
+      screen-reader user they are looking at navigation.
+    */}
+    <nav class="act-index__nav" aria-label="Acts">
+      <ol class="act-index__list">
+        {
+          ACTS.map((act) => (
+            <li class="act-index__item">
+              <a class="act-index__link" href={`#${act.id}`} data-act-link={act.id}>
+                <span class="act-index__number index-numeral">{act.index}</span>
+                <span class="act-index__title">{act.title}</span>
+                <span class="act-index__role eyebrow">{act.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+  </div>
+</dialog>
+
+<script>
+  /**
+   * Act Index behaviour.
+   *
+   * Interaction, not motion: it runs regardless of the reduced-motion setting and
+   * regardless of whether the GSAP chunk arrived.
+   */
+  const dialog = document.querySelector<HTMLDialogElement>('[data-act-index]');
+  const trigger = document.querySelector<HTMLButtonElement>('[data-act-index-trigger]');
+  const closeButton = document.querySelector<HTMLButtonElement>('[data-act-index-close]');
+
+  if (dialog && trigger && closeButton && typeof dialog.showModal === 'function') {
+    // Only now does the trigger become real. Before this line it is `hidden`, so
+    // a visitor without script never meets a control that does nothing.
+    trigger.hidden = false;
+
+    const open = (): void => {
+      dialog.showModal();
+      trigger.setAttribute('aria-expanded', 'true');
+      // `showModal` already prevents interaction with the page behind, but not
+      // scrolling of it on every engine.
+      document.documentElement.classList.add('has-open-index');
+    };
+
+    const close = (): void => {
+      dialog.close();
+    };
+
+    trigger.addEventListener('click', open);
+    closeButton.addEventListener('click', close);
+
+    // Choosing a destination closes the index. The default action still runs, so
+    // the fragment navigation happens as normal.
+    dialog.addEventListener('click', (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+
+      if (target.closest('a')) {
+        close();
+        return;
+      }
+
+      // Clicking the backdrop closes too. The backdrop is the dialog element
+      // itself — its padding area — so an event landing directly on `dialog`
+      // rather than on the inner panel is a backdrop click.
+      if (target === dialog) close();
+    });
+
+    /**
+     * One place that undoes everything opening did, whatever closed it: the
+     * close button, a link, the backdrop, or the Escape key handled natively.
+     */
+    dialog.addEventListener('close', () => {
+      trigger.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('has-open-index');
+      // Escape-to-close restores focus to <body> rather than to the trigger in
+      // some engines, which drops the keyboard user at the top of the document.
+      trigger.focus();
+    });
+
+    /**
+     * Crossing into the inline-navigation breakpoint must not leave a modal open
+     * over a layout that no longer has a trigger to close it with.
+     */
+    const inlineNav = window.matchMedia('(min-width: 48rem)');
+    inlineNav.addEventListener('change', (event) => {
+      if (event.matches && dialog.open) close();
+    });
+  }
+</script>
+
+<style>
+  .act-index {
+    /* The dialog element itself is the backdrop-clickable frame. */
+    margin: 0;
+    padding: 0;
+    border: 0;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: 100%;
+    background: transparent;
+    color: var(--color-text);
+    overflow: hidden;
+  }
+
+  .act-index::backdrop {
+    background-color: var(--color-backdrop);
+    backdrop-filter: blur(18px);
+  }
+
+  .act-index__inner {
+    display: flex;
+    flex-direction: column;
+    block-size: 100dvh;
+    padding:
+      calc(var(--space-md) + env(safe-area-inset-top))
+      var(--layout-gutter)
+      calc(var(--space-2xl) + env(safe-area-inset-bottom));
+
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+  }
+
+  .act-index__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    flex: none;
+  }
+
+  .act-index__close {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding-inline: var(--space-xs);
+    margin-inline-end: calc(var(--space-xs) * -1);
+
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  .act-index__close:hover,
+  .act-index__close:focus-visible {
+    color: var(--color-text-strong);
+  }
+
+  /*
+   * `margin-block-start: auto` pushes the list to the bottom of a tall viewport
+   * so it sits under the thumb, while `overflow-y: auto` lets it scroll on a
+   * short one (a phone in landscape) instead of clipping the last acts. `min-height: 0`
+   * is what actually permits a flex child to shrink below its content size —
+   * without it the list would overflow the panel rather than scroll inside it.
+   */
+  .act-index__nav {
+    margin-block-start: auto;
+    min-block-size: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .act-index__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .act-index__item {
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .act-index__item:last-child {
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .act-index__link {
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-sm);
+    padding-block: var(--space-md);
+    color: var(--color-text);
+  }
+
+  .act-index__title {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+
+    /* The Depth act's title contains an arrow and is the longest of the five;
+     * it must wrap rather than push the row wide. */
+    overflow-wrap: anywhere;
+  }
+
+  .act-index__role {
+    justify-self: end;
+  }
+
+  /*
+   * CURRENT ACT.
+   *
+   * Three simultaneous signals, only one of which is colour: an inset rule on the
+   * leading edge, the accent on the numeral, and a dot after the title. The state
+   * therefore survives greyscale and does not depend on colour perception —
+   * which is the project's standing rule for every state indicator.
+   */
+  .act-index__link[aria-current='location'] {
+    box-shadow: inset 2px 0 0 var(--color-ion);
+    padding-inline-start: var(--space-sm);
+  }
+
+  .act-index__link[aria-current='location'] .act-index__number {
+    color: var(--color-ion);
+  }
+
+  .act-index__link[aria-current='location'] .act-index__title::after {
+    content: '';
+    display: inline-block;
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-ion);
+    vertical-align: 0.35em;
+    margin-inline-start: 0.4rem;
+  }
+
+  /*
+   * SHORT VIEWPORTS — a phone in landscape, or a phone with the keyboard up.
+   *
+   * At 320px of height the panel's normal proportions leave room for barely two
+   * acts, with 64px of bottom padding sitting under them doing nothing. The list
+   * does scroll, but a reader should not have to discover that to find act
+   * five. So the generous spacing is spent where there is height for it and
+   * reclaimed where there is not: the padding collapses, the rows tighten, and
+   * the titles drop a step.
+   *
+   * `dvh` throughout rather than `vh`, so a collapsing mobile URL bar does not
+   * change the answer halfway through a scroll.
+   */
+  @media (max-height: 30rem) {
+    .act-index__inner {
+      padding-block:
+        calc(var(--space-2xs) + env(safe-area-inset-top))
+        calc(var(--space-sm) + env(safe-area-inset-bottom));
+    }
+
+    .act-index__link {
+      padding-block: var(--space-2xs);
+    }
+
+    .act-index__title {
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* The index only exists below the inline-navigation breakpoint. */
+  @media (min-width: 48rem) {
+    .act-index {
+      display: none;
+    }
+  }
+</style>

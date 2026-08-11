@@ -4,12 +4,16 @@
  * ───────────────────────────────────────────────────────────────────────────
  * All document metadata. Rendered inside <head> by BaseLayout.
  *
- * Phase 1 note: no Open Graph *image* is emitted. A missing og:image is better
- * than one that misrepresents the brand, and generating one would mean either
- * inventing artwork or cropping the monogram — a framing change that needs the
- * owner's sign-off. The meta tag is a single line to add once that asset exists.
+ * IDENTITY: every public-facing field here uses `SITE.name` — the professional
+ * identity. The legal name exists in `consts.ts` as private context and must not
+ * appear in a title, a description, structured data or an Open Graph tag.
+ *
+ * No Open Graph *image* is emitted. A missing og:image is better than one that
+ * misrepresents the brand, and generating one would mean either inventing
+ * artwork or cropping the monogram — a framing decision that needs the owner's
+ * sign-off. It is a single line to add once that asset exists.
  */
-import { SITE } from '../consts';
+import { CONTACT, SITE } from '../consts';
 
 interface Props {
   title?: string;
@@ -30,14 +34,15 @@ const {
   ogType = 'website',
 } = Astro.props;
 
-// The homepage gets the bare brand name; every other page is suffixed.
+// The homepage gets the bare identity; every other page is suffixed.
 const pageTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.role}`;
 
 const canonicalUrl = canonical ?? new URL(Astro.url.pathname, Astro.site ?? SITE.origin).href;
 
 /**
- * Person structured data. Only verifiable facts: name, role, the site itself and
- * the GitHub profile. No employer, no education claims, no invented affiliations.
+ * Person structured data. Only verifiable facts: the professional name, the
+ * role, this site, and the two profiles that are actually linked from the page.
+ * No employer, no education claim, no invented affiliation.
  */
 const personSchema = {
   '@context': 'https://schema.org',
@@ -45,7 +50,7 @@ const personSchema = {
   name: SITE.name,
   url: SITE.origin,
   jobTitle: SITE.role,
-  sameAs: ['https://github.com/gabrieleri'],
+  sameAs: [CONTACT.github, CONTACT.linkedin],
 };
 ---
 
@@ -72,9 +77,14 @@ const personSchema = {
 <meta name="twitter:title" content={pageTitle} />
 <meta name="twitter:description" content={description} />
 
-<!-- Theme -->
-<meta name="theme-color" content="#0b1626" />
-<meta name="color-scheme" content="dark" />
+<!--
+  Both themes are supported, so `color-scheme` advertises both and the browser
+  paints its own surfaces (scrollbars, form controls, the overscroll area) to
+  match whichever is active. `theme-color` carries the light default and is
+  rewritten by the theme control when the visitor switches.
+-->
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f4f6fa" />
 
 <link rel="sitemap" href="/sitemap-index.xml" />
 
