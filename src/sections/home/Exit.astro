@@ -1,0 +1,210 @@
+---
+/**
+ * ACT 05 — EXIT
+ * ───────────────────────────────────────────────────────────────────────────
+ * The third and quietest memorable moment.
+ *
+ * QUIETER THAN THE APERTURE, BY CONTRACT.
+ * The contact rows arrive with an ordinary reveal. Then a single charge travels
+ * once along the hairline between GAR and RUNTIME, the second word warms to the
+ * accent and stays. One line, one traversal, one colour change, then it stops.
+ *
+ * WHY IT RHYMES RATHER THAN ESCALATES.
+ * The charge is the same visual language as the depth figure's pulse — one
+ * traversal, then nothing. The exit therefore rhymes with the Depth act instead
+ * of introducing a new effect. Rhyme is cheaper than novelty, and it is what
+ * makes three separate moments read as one system rather than as three ideas.
+ *
+ * WHY IT IS TYPOGRAPHIC.
+ * Resolving the identity with a large animated monogram would compete with the
+ * aperture for the loudest slot and would need a display treatment of the mark
+ * that nothing here is authorised to design. The signature resolves GAR /
+ * RUNTIME in type, set in the system's own mono, so it needs nothing from the
+ * master asset at all.
+ *
+ * NOT A FORM.
+ * Three rows — Email, LinkedIn, GitHub, in that order, Email one type step
+ * larger. A static site has no server to post to, a third-party endpoint would
+ * add a dependency and a spam surface, and a form implies a queue where three
+ * rows imply a direct line.
+ */
+import { ACTS, EXIT, EXIT_LINKS, SITE } from '../../consts';
+import Act from '../../components/Act.astro';
+
+const act = ACTS.find((entry) => entry.id === 'contact')!;
+---
+
+<Act act={act}>
+  <p class="lead" data-reveal>{EXIT.lead}</p>
+
+  <ul class="exit__links" data-reveal-group>
+    {
+      EXIT_LINKS.map((entry) => (
+        <li class="exit__row" data-reveal="rise">
+          <a
+            class="exit__link"
+            href={entry.href}
+            target={entry.external ? '_blank' : undefined}
+            rel={entry.external ? 'me noopener noreferrer' : undefined}
+          >
+            <span class="exit__label">{entry.label}</span>
+            <span class="exit__value">
+              {entry.value}
+              <span class="exit__arrow" aria-hidden="true">→</span>
+            </span>
+            {entry.external && <span class="visually-hidden">(opens in a new tab)</span>}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  {/*
+    The signature. `aria-hidden` on the rail only — the two words are real text
+    and are read normally, because "GAR Runtime" is the system's name and not
+    decoration. The charge that travels between them is what is decorative.
+  */}
+  <p class="signature" data-reveal data-signature>
+    <span class="signature__word">{SITE.shortName}</span>
+    <span class="signature__rail" aria-hidden="true">
+      <span class="signature__charge" data-signature-charge></span>
+    </span>
+    <span class="signature__word signature__word--resolved" data-signature-resolve>
+      {SITE.systemName}
+    </span>
+  </p>
+</Act>
+
+<style>
+  /* ── Contact rows ───────────────────────────────────────────────────────── */
+
+  .exit__links {
+    margin-block-start: var(--space-lg);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .exit__row {
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .exit__link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding-block: var(--space-md);
+    color: var(--color-text);
+    transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  .exit__link:hover,
+  .exit__link:focus-visible {
+    color: var(--color-text-strong);
+  }
+
+  .exit__label {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+  }
+
+  /* Email is the one that actually reaches a person, so it is one step larger
+   * than the two profiles. */
+  .exit__row:first-child .exit__label {
+    font-size: var(--text-2xl);
+  }
+
+  .exit__value {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2xs);
+    flex: none;
+
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
+    color: var(--color-text-meta);
+    transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  .exit__link:hover .exit__value,
+  .exit__link:focus-visible .exit__value {
+    color: var(--color-ion);
+  }
+
+  .exit__arrow {
+    display: inline-block;
+    transition: transform var(--duration-base) var(--ease-reveal);
+  }
+
+  .exit__link:hover .exit__arrow,
+  .exit__link:focus-visible .exit__arrow {
+    transform: translateX(3px);
+  }
+
+  /* ── The signature ──────────────────────────────────────────────────────── */
+
+  .signature {
+    margin-block-start: var(--space-2xl);
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--color-text-meta);
+  }
+
+  .signature__word {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-index);
+    text-transform: uppercase;
+  }
+
+  /*
+   * THE RESOLVED STATE IS THE DEFAULT.
+   *
+   * The second word is already accented and the rail already carries a
+   * left-to-right gradient, so with no script, under reduced motion, or if the
+   * GSAP chunk never arrives, the signature is simply resolved. The module
+   * de-resolves it and plays the charge — the same inversion the whole motion
+   * contract uses.
+   */
+  .signature__word--resolved {
+    color: var(--color-ion);
+    transition: color var(--duration-deep) var(--ease-settle);
+  }
+
+  .signature__rail {
+    position: relative;
+    flex: 1;
+    block-size: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--color-rule-ion),
+      var(--color-rule) 40%,
+      transparent
+    );
+    overflow: hidden;
+  }
+
+  /*
+   * The travelling charge. Hidden by default and only ever made visible by the
+   * module, so it can never be left stranded mid-rail by a failed animation.
+   */
+  .signature__charge {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 3rem;
+    opacity: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-ion),
+      transparent
+    );
+  }
+</style>

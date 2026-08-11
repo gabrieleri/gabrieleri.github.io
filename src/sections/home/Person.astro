@@ -1,0 +1,168 @@
+---
+/**
+ * ACT 04 — PERSON
+ * ───────────────────────────────────────────────────────────────────────────
+ * Three blocks: who, the record, and what the work actually consists of.
+ *
+ * CONTENT STATUS
+ * The record has exactly two entries because exactly two facts have been
+ * supplied. No employer, no internship, no institution and no dates have been
+ * invented to pad it out, and the `detail` field is optional precisely so an
+ * entry can exist before its dates are confirmed. Experience is listed before
+ * education by decision — the professional identity is the one this page is
+ * making a case for.
+ *
+ * CAPABILITIES ARE PRIMARY; TECHNOLOGIES ARE EVIDENCE.
+ * This is the inversion of a skills wall, and it is why there is no percentage,
+ * no proficiency bar and no logo cloud anywhere here. A technology is listed
+ * only where it is evidence for a capability that has actually been exercised —
+ * which also means the list stays short and stays true.
+ */
+import { ABOUT, ACTS, CAPABILITIES, RECORD } from '../../consts';
+import Act from '../../components/Act.astro';
+
+const act = ACTS.find((entry) => entry.id === 'about')!;
+---
+
+<Act act={act}>
+  <p class="lead" data-reveal>{ABOUT.lead}</p>
+
+  <div class="person__body prose" data-reveal-group>
+    {ABOUT.body.map((paragraph) => <p data-reveal>{paragraph}</p>)}
+  </div>
+
+  <div class="act__block" data-reveal-group>
+    <h3 class="display-section" data-reveal="rise">Record</h3>
+
+    <ul class="record" data-reveal="rise">
+      {
+        RECORD.map((entry) => (
+          <li class="record__entry">
+            <span class="record__kind eyebrow">{entry.kind}</span>
+            <span class="record__detail">
+              <span class="record__what">{entry.what}</span>
+              <span class="record__where">{entry.where}</span>
+              {entry.detail && <span class="record__note">{entry.detail}</span>}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <div class="act__block" data-reveal-group>
+    <h3 class="display-section" data-reveal="rise">Capabilities</h3>
+
+    <ul class="capabilities" data-reveal="rise">
+      {
+        CAPABILITIES.map((capability) => (
+          <li class="capability" data-capability={capability.id}>
+            <h4 class="display-label capability__title">{capability.title}</h4>
+            <div class="capability__body">
+              <p class="capability__text">{capability.body}</p>
+              <p class="capability__evidence">{capability.evidence}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="eyebrow capabilities__note" data-reveal>
+      Capabilities are primary · technologies are evidence
+    </p>
+  </div>
+</Act>
+
+<style>
+  .person__body {
+    margin-block-start: var(--space-md);
+  }
+
+  /* ── Record ─────────────────────────────────────────────────────────────── */
+
+  .record {
+    margin-block-start: var(--space-md);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .record__entry {
+    display: grid;
+    gap: var(--space-3xs);
+    padding-block: var(--space-md);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .record__detail {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3xs);
+  }
+
+  .record__what {
+    font-size: var(--text-md);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text-strong);
+  }
+
+  .record__where {
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+  }
+
+  .record__note {
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+    max-inline-size: var(--measure);
+  }
+
+  @media (min-width: 48rem) {
+    .record__entry {
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+  }
+
+  /* ── Capabilities ───────────────────────────────────────────────────────── */
+
+  .capabilities {
+    margin-block-start: var(--space-md);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .capability {
+    display: grid;
+    gap: var(--space-2xs);
+    padding-block: var(--space-md);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .capability__text {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    max-inline-size: var(--measure);
+  }
+
+  .capability__evidence {
+    margin-block-start: var(--space-2xs);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: 0.1em;
+    color: var(--color-text-meta);
+  }
+
+  .capabilities__note {
+    margin-block-start: var(--space-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .capability {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--space-md);
+      align-items: baseline;
+    }
+  }
+</style>

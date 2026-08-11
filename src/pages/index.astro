@@ -2,36 +2,38 @@
 /**
  * HOMEPAGE
  * ───────────────────────────────────────────────────────────────────────────
- * Composes the ten sections in order. This file contains no styling and no
- * animation logic by design — sections own their presentation, and
- * `animations/` owns motion. Keeping this file a manifest makes the site's
- * narrative order legible at a glance.
+ * One composition in five acts:
+ *
+ *   01  Identity  who this is, and the aperture admitting the flagship
+ *   02  Proof     the work register, and the flagship expanded
+ *   03  Depth     Surface → Logic → System
+ *   04  Person    the record, and what the work consists of
+ *   05  Exit      three ways to make contact, and the signature
+ *
+ * This file contains no styling and no animation logic by design — acts own
+ * their presentation and `animations/` owns motion. Keeping it a manifest is
+ * what makes the narrative order legible at a glance, and the order here is the
+ * only place it is asserted: `ACTS` in consts.ts names the acts and drives the
+ * index, but the sequence a reader actually experiences is this list.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-import Hero from '../sections/home/Hero.astro';
-import WhatIBuild from '../sections/home/WhatIBuild.astro';
-import SelectedWork from '../sections/home/SelectedWork.astro';
-import FypShowcase from '../sections/home/FypShowcase.astro';
-import About from '../sections/home/About.astro';
-import Experience from '../sections/home/Experience.astro';
-import Technologies from '../sections/home/Technologies.astro';
-import Github from '../sections/home/Github.astro';
-import Contact from '../sections/home/Contact.astro';
-import BrandOutro from '../sections/home/BrandOutro.astro';
+import Identity from '../sections/home/Identity.astro';
+import Proof from '../sections/home/Proof.astro';
+import Depth from '../sections/home/Depth.astro';
+import Person from '../sections/home/Person.astro';
+import Exit from '../sections/home/Exit.astro';
 ---
 
-{/* `intro` arms the opening GAR → hero sequence. The homepage is the only page
-    that introduces the identity, so it is the only page that carries it. */}
-<BaseLayout intro>
-  <Hero />
-  <WhatIBuild />
-  <SelectedWork />
-  <FypShowcase />
-  <About />
-  <Experience />
-  <Technologies />
-  <Github />
-  <Contact />
-  <BrandOutro />
+{/*
+  `intro` arms the opening identity sequence and `actIndex` renders the mobile
+  index. Both are homepage-only: this is the one page that introduces the
+  identity, and the one page that has acts to index.
+*/}
+<BaseLayout intro actIndex>
+  <Identity />
+  <Proof />
+  <Depth />
+  <Person />
+  <Exit />
 </BaseLayout>

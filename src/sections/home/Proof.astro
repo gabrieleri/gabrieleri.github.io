@@ -1,0 +1,277 @@
+---
+/**
+ * ACT 02 — PROOF
+ * ───────────────────────────────────────────────────────────────────────────
+ * The work register, and the flagship expanded beneath it.
+ *
+ * A REGISTER, NOT A GRID.
+ * One row today, N rows later, and never an empty slot. This is the single most
+ * consequential layout decision on the page: a three-column card grid with one
+ * filled cell reads as an unfinished portfolio, while a register with one entry
+ * reads as a deliberate choice to cover one project properly. The register also
+ * scales honestly — the second and third projects join a list that already looks
+ * like a list, rather than filling holes that were visibly waiting for them.
+ *
+ * THE FLAGSHIP EXPANSION
+ * The register row is the handle; the facets below it are the frame assembling
+ * around the project — ownership, then platform, then the system underneath. The
+ * sequence resolves into settled proof rather than into a gallery.
+ *
+ * NO FABRICATED MEDIA.
+ * There is no screenshot slot, no device mockup and no hatched "image pending"
+ * placeholder. Real captures do not exist yet; a placeholder frame on a live
+ * portfolio reads as a missing asset, which is worse than a composition that
+ * never promised one. When real media exists, it goes in an aperture-framed slot
+ * here, with explicit dimensions so it reserves its own layout space.
+ */
+import { ACTS, FLAGSHIP_FACETS, REGISTER } from '../../consts';
+import Act from '../../components/Act.astro';
+
+const act = ACTS.find((entry) => entry.id === 'work')!;
+---
+
+<Act act={act}>
+  <p class="lead" data-reveal>
+    One project, covered properly, rather than a catalogue of fragments.
+  </p>
+
+  <ol class="register" data-reveal-group>
+    {
+      REGISTER.map((entry) => (
+        <li class="register__row" data-reveal="rise">
+          <a class="register__link" href={entry.href}>
+            <span class="register__edge" aria-hidden="true" />
+
+            <span class="register__index index-numeral">{entry.index}</span>
+
+            <h3 class="display-project register__title">{entry.title}</h3>
+
+            <span class="register__meta">
+              <span class="status" data-state={entry.status}>
+                {entry.statusLabel}
+              </span>
+              <span class="eyebrow">{entry.kind}</span>
+              <span class="eyebrow">{entry.role}</span>
+            </span>
+
+            <span class="register__go" aria-hidden="true">→</span>
+
+            <span class="register__summary">{entry.summary}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="act__block flagship" data-reveal-group>
+    <h3 class="display-section" data-reveal="rise">The system underneath</h3>
+
+    <ul class="flagship__facets">
+      {
+        FLAGSHIP_FACETS.map((facet) => (
+          <li class="flagship__facet" data-facet={facet.id} data-reveal="rise">
+            <h4 class="flagship__facet-label">{facet.label}</h4>
+            <p class="flagship__facet-body">{facet.body}</p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="flagship__cta" data-reveal>
+      <a class="link" href={REGISTER[0].href}>Read the FantaYouPong case study</a>
+    </p>
+  </div>
+</Act>
+
+<style>
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * THE REGISTER
+   * ═══════════════════════════════════════════════════════════════════════════ */
+
+  .register {
+    margin-block-start: var(--space-lg);
+    border-block-start: var(--border-hairline) solid var(--color-rule-strong);
+  }
+
+  .register__row {
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .register__link {
+    position: relative;
+    display: grid;
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+    gap: var(--space-2xs) var(--space-sm);
+    align-items: baseline;
+    padding-block: var(--space-lg);
+    color: inherit;
+  }
+
+  /*
+   * THE ACCENT EDGE — the row's state indicator, and the one deliberate bleed in
+   * the body of the page.
+   *
+   * The bleed distance is `min(--space-md, --layout-gutter)`, NOT `--space-md`.
+   * At 320px the gutter floors at 16px while `--space-md` is 24px, so a fixed
+   * 24px bleed would push the edge 8px past the viewport and produce exactly the
+   * horizontal overflow this layout is not allowed to have. Clamping the bleed to
+   * the gutter means the edge lands flush with the viewport at the narrow end and
+   * takes its full inset once there is room for it.
+   */
+  .register__edge {
+    position: absolute;
+    inset-inline-start: calc(-1 * min(var(--space-md), var(--layout-gutter)));
+    inset-block: 0;
+    inline-size: var(--border-heavy);
+    background-color: var(--color-ion);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform var(--duration-slow) var(--ease-reveal);
+  }
+
+  .register__link:hover .register__edge,
+  .register__link:focus-visible .register__edge {
+    transform: scaleY(1);
+  }
+
+  .register__index {
+    grid-column: 1;
+  }
+
+  .register__title {
+    grid-column: 2;
+    transition:
+      transform var(--duration-slow) var(--ease-reveal),
+      color var(--duration-base) var(--ease-settle);
+  }
+
+  .register__link:hover .register__title,
+  .register__link:focus-visible .register__title {
+    transform: translateX(var(--motion-rise-sm));
+  }
+
+  .register__meta {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2xs) var(--space-md);
+  }
+
+  .register__summary {
+    grid-column: 2;
+    margin-block-start: var(--space-2xs);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+    max-inline-size: var(--measure-narrow);
+  }
+
+  .register__go {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .register__link {
+      grid-template-columns: 3.5rem minmax(0, 1fr) 16rem 3rem;
+      gap: var(--space-md);
+    }
+
+    .register__meta {
+      grid-column: 3;
+      align-content: start;
+    }
+
+    .register__go {
+      display: block;
+      grid-column: 4;
+      justify-self: end;
+      font-size: var(--text-lg);
+      line-height: 1;
+      color: var(--color-text-meta);
+      opacity: 0;
+      transform: translateX(-0.5rem);
+      transition:
+        opacity var(--duration-base) var(--ease-reveal),
+        transform var(--duration-base) var(--ease-reveal),
+        color var(--duration-base) var(--ease-settle);
+    }
+
+    .register__link:hover .register__go,
+    .register__link:focus-visible .register__go {
+      opacity: 1;
+      transform: none;
+      color: var(--color-ion);
+    }
+
+    .register__summary {
+      grid-column: 2;
+    }
+  }
+
+  /*
+   * TOUCH. There is no hover state to discover the affordance with, so it is
+   * permanent rather than revealed — a quieter accent edge that is simply always
+   * drawn, and an arrow that is always visible.
+   */
+  @media (hover: none) {
+    .register__edge {
+      transform: scaleY(1);
+      background-color: var(--color-rule-ion);
+    }
+
+    .register__go {
+      display: block;
+      grid-column: 2;
+      justify-self: start;
+      opacity: 1;
+      transform: none;
+      color: var(--color-ion);
+      font-size: var(--text-md);
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════════════
+   * THE FLAGSHIP EXPANSION
+   * ═══════════════════════════════════════════════════════════════════════════ */
+
+  .flagship__facets {
+    margin-block-start: var(--space-lg);
+    display: grid;
+    gap: var(--space-lg);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+    padding-block-start: var(--space-lg);
+  }
+
+  .flagship__facet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+
+  .flagship__facet-label {
+    font-size: var(--text-sm);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    color: var(--color-text-strong);
+  }
+
+  .flagship__facet-body {
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+    max-inline-size: 46ch;
+  }
+
+  .flagship__cta {
+    margin-block-start: var(--space-lg);
+    font-size: var(--text-sm);
+  }
+
+  @media (min-width: 48rem) {
+    .flagship__facets {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-xl) var(--space-2xl);
+    }
+  }
+</style>

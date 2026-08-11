@@ -1,0 +1,490 @@
+---
+/**
+ * ACT 01 — IDENTITY
+ * ───────────────────────────────────────────────────────────────────────────
+ * The single <h1> of the site, and the stage for the loudest of the three
+ * memorable moments.
+ *
+ * THE MOMENT: GAR ADMITS THE FLAGSHIP
+ * The aperture *is* the transition. The semantic boundary between identity and
+ * proof stays hard — two sections, clean reading order, clean focus order —
+ * while the visual boundary goes soft: the frame charges and opens, the mark
+ * yields, and FantaYouPong resolves in the opening.
+ *
+ * The mark recedes to 28%; it does not vanish. GAR admits the project, it is not
+ * replaced by it. That distinction is the whole idea, and it is also why the
+ * flagship is never placed *inside* the monogram: the mark has zero enclosed
+ * counters and its largest interior clear space is about a third of its width,
+ * so there is nothing to look through. The aperture unit carries the idea
+ * instead, and it is not the logo.
+ *
+ * ONE PROGRESS VARIABLE
+ * Every property in the moment is a function of `--p` (0 → 1), so the whole
+ * thing can be scrubbed, paused, screenshotted at any state, and driven by a
+ * pinned ScrollTrigger or by nothing at all.
+ *
+ *     p     state
+ *     0.00  identity at full strength; aperture quiet
+ *     0.25  the edge charges, the mark begins to yield
+ *     0.50  the flagship name resolves behind the accent rule
+ *     0.80  aperture widest, mark at 28% — GAR has admitted the project
+ *     1.00  settled; releases into the register
+ *
+ * THE FROM-STATE IS `--p: 0.82`, NOT `0`
+ * The resting value in CSS is the OPEN composition — the state the animation is
+ * aiming at, authored as a still. `--p: 0` is applied only inside the exact
+ * capability gate where the scrubbed version can actually run. So:
+ *
+ *   • no JavaScript      → the aperture is open and the flagship is readable
+ *   • reduced motion     → same, with no scrub
+ *   • touch / small      → same; the portal is an environmental substrate
+ *   • desktop + pointer  → starts closed and opens as the reader scrolls
+ *
+ * This is the same inversion as the reveal contract: content is visible by
+ * default, and motion is what hides it — never the other way round.
+ */
+import GarMark from '../../components/GarMark.astro';
+import { FLAGSHIP, IDENTITY } from '../../consts';
+
+/** Trailing space on every line but the last. See the note by the <h1>. */
+const lastLine = IDENTITY.wordmark.length - 1;
+---
+
+<section class="identity" id="identity" aria-labelledby="identity-title" data-act="identity">
+  <div class="wrap identity__grid">
+    <div class="identity__statement">
+      <p class="eyebrow act__marker" data-intro data-identity-eyebrow>
+        <span class="identity__index">01</span>
+        <span class="identity__dash" aria-hidden="true">—</span>
+        <span>{IDENTITY.eyebrow}</span>
+      </p>
+
+      {/*
+        Each line is an overflow-clipped block containing a single sliding child —
+        the masked reveal. The clip is PERMANENT, not a from-state, so a line that
+        wraps at 320px is still clipped correctly and a reduced-motion visitor
+        sees identical typography with no transform.
+
+        The trailing space inside each line is load-bearing: Astro strips
+        whitespace between adjacent elements, and browsers do not reliably insert
+        a word boundary between block-level contributions when computing an
+        accessible name. Without it the heading is announced as one run —
+        "GabrieleRicucci". A trailing space collapses at the end of a line box,
+        so it costs nothing visually.
+      */}
+      <h1 class="display-hero identity__wordmark" id="identity-title">
+        {
+          IDENTITY.wordmark.map((line, index) => (
+            <span class="identity__line">
+              <span
+                class:list={['identity__line-inner', index === lastLine && 'identity__line-inner--quiet']}
+                data-intro="line"
+                data-identity-line
+              >
+                {index < lastLine ? `${line} ` : line}
+              </span>
+            </span>
+          ))
+        }
+      </h1>
+
+      <p class="identity__role" data-intro="rise" data-identity-role>{IDENTITY.role}</p>
+
+      <p class="prose identity__note" data-intro="rise" data-identity-note>{IDENTITY.note}</p>
+
+      {/*
+        Decorative and aria-hidden: it tells a sighted reader the page continues,
+        which a screen-reader user already knows from the document structure. It
+        is not a link — there is nothing here that a keyboard user needs and
+        cannot get from the Act Index or from simply scrolling.
+      */}
+      <p class="identity__cue" data-intro="rise" aria-hidden="true">
+        <span class="identity__cue-bar"></span>
+        <span class="eyebrow">{IDENTITY.scrollCue}</span>
+      </p>
+    </div>
+
+    {/*
+      THE PORTAL.
+
+      `.identity__portal` is the CLIPPING BOUNDARY and it is the fix for the
+      horizontal-overflow defect this composition used to have. On small
+      viewports the portal is deliberately oversized and cropped at the inline
+      edge — but the oversizing happens on `.identity__portal-inner`, INSIDE an
+      element that is exactly 100% wide and clips. Nothing in page flow is ever
+      wider than its container, so there is no overflow for `overflow-x: clip` on
+      the body to have to hide. That body rule is a backstop; this is the fix.
+    */}
+    <div class="identity__portal" data-intro="rise" data-identity-portal>
+      {/*
+        The SUBSTRATE — frame and mark only. This is the element that is allowed
+        to be oversized and cropped on small viewports.
+      */}
+      <div class="identity__substrate" aria-hidden="true">
+        <div class="identity__frame aperture aperture--ion"></div>
+
+        {/*
+          The mark is wrapped rather than styled directly.
+
+          Astro scopes a component's <style> to elements in ITS OWN template, and
+          a class handed to a child component does not reliably carry the parent's
+          scope onto that child's root node. Styling `.identity__mark` from here
+          silently did nothing: the mark rendered at its natural size in normal
+          flow, ignoring every position, scale and opacity rule in this file, and
+          the aperture moment had no mark in it at all.
+
+          A wrapper this component owns is the reliable seam. GarMark keeps its
+          one job — draw the artwork at the right proportion — and everything
+          positional belongs to the composition.
+        */}
+        <div class="identity__mark">
+          <GarMark size="var(--portal-mark-size)" />
+        </div>
+      </div>
+
+      {/*
+        The FLAGSHIP is a sibling of the substrate, not a child of it, and is
+        positioned against `.identity__portal` — which is always exactly the
+        available width. Nesting it inside the oversized substrate is what
+        previously pushed the project's name off the right-hand edge on every
+        phone: its insets resolved against a box 28% wider than the screen, so
+        "FantaYouPong" was cropped mid-word by the very clip that was supposed to
+        be protecting the layout.
+
+        Text never goes inside the thing that gets cropped.
+      */}
+      <div class="identity__flagship">
+        <span class="eyebrow eyebrow--ion">{FLAGSHIP.eyebrow}</span>
+        <a class="identity__flagship-title" href={FLAGSHIP.href}>{FLAGSHIP.title}</a>
+        <span class="status" data-state="live">{FLAGSHIP.status}</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /*
+   * `--p` is registered so it interpolates as a number rather than as a string.
+   * GSAP writes it every frame and would work either way, but registering it
+   * also lets a plain CSS transition drive it, which is what the touch
+   * composition uses.
+   */
+  @property --p {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0.82;
+  }
+
+  /* The mark's own compressed progress. Registered so it resolves as a number
+   * rather than as a substituted token inside every `calc()` that reads it. */
+  @property --pm {
+    syntax: '<number>';
+    inherits: false;
+    initial-value: 1;
+  }
+
+  .identity {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    /*
+     * `min(78svh, 46rem)` rather than `100vh`. Two separate reasons:
+     *
+     *   svh, not vh — on mobile the URL bar collapse changes `vh` mid-scroll and
+     *   the hero visibly resizes under the reader's thumb.
+     *
+     *   78%, not 100% — a full-viewport hero on a 1080p desktop pushes the first
+     *   act below the fold entirely, which makes the page feel like a landing
+     *   page rather than a composition. The cap at 46rem stops it stretching
+     *   absurdly on a very tall monitor.
+     */
+    min-block-size: min(78svh, 46rem);
+    padding-block: var(--space-3xl) var(--space-2xl);
+  }
+
+  .identity__grid {
+    display: grid;
+    gap: var(--space-xl);
+    inline-size: 100%;
+  }
+
+  /* ── The statement ──────────────────────────────────────────────────────── */
+
+  .identity__index {
+    color: var(--color-ion);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .identity__dash {
+    color: var(--color-text-ghost);
+    margin-inline: var(--space-3xs);
+  }
+
+  .identity__wordmark {
+    margin-block: var(--space-sm) var(--space-md);
+  }
+
+  /*
+   * The mask. `overflow: hidden` clips the sliding child; the padding gives the
+   * display face's ascenders and descenders somewhere to go, and the matching
+   * negative margins take that padding back out of the layout so the lines still
+   * sit at their true leading.
+   *
+   * The 112% travel in the intro contract is sized against this: it has to clear
+   * the line's own height *plus* the block-end padding, for a line that has
+   * wrapped onto two rows at 320px as well as a single row at 1440px. A
+   * percentage resolves against the sliding element's own box, so it scales with
+   * the wrap automatically.
+   */
+  .identity__line {
+    display: block;
+    overflow: hidden;
+    padding-block: 0.1em 0.08em;
+    margin-block: -0.1em -0.08em;
+  }
+
+  .identity__line-inner {
+    display: block;
+  }
+
+  /* The surname sets back rather than forward: one name, two weights of
+   * attention. */
+  .identity__line-inner--quiet {
+    color: var(--color-text-muted);
+  }
+
+  .identity__role {
+    font-size: var(--text-md);
+    line-height: var(--leading-snug);
+    color: var(--color-text);
+    max-inline-size: 34ch;
+    margin-block-end: var(--space-md);
+  }
+
+  .identity__note {
+    max-inline-size: 46ch;
+    font-size: var(--text-sm);
+  }
+
+  .identity__cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-block-start: var(--space-xl);
+  }
+
+  .identity__cue-bar {
+    inline-size: 1px;
+    block-size: 2rem;
+    background: linear-gradient(var(--color-ion), transparent);
+  }
+
+  /* ── The portal ─────────────────────────────────────────────────────────── */
+
+  .identity__portal {
+    position: relative;
+    inline-size: 100%;
+
+    /*
+     * THE CLIP. `clip` rather than `hidden` for the same reason the body uses it:
+     * `hidden` would make this a scroll container, and a scroll container here
+     * would capture the page's own scroll gestures on touch.
+     */
+    overflow: clip;
+
+    /* Sizing tokens the inner composition reads. Overridden per breakpoint. */
+    --portal-mark-size: clamp(5rem, 22vw, 8rem);
+  }
+
+  /*
+   * The substrate carries the aspect ratio, so it is what gives the portal its
+   * height — and therefore what the absolutely-positioned flagship resolves its
+   * own insets against.
+   */
+  .identity__substrate {
+    position: relative;
+    aspect-ratio: var(--aperture-ratio);
+    inline-size: 100%;
+  }
+
+  .identity__frame {
+    position: absolute;
+    inset: 0;
+
+    /*
+     * The frame charges as the moment progresses: the accent edge strengthens and
+     * the interior glow blooms. Both are functions of `--p`, so the frame is
+     * always consistent with the mark and the flagship beside it.
+     */
+    box-shadow: inset 0 0 60px calc(-30px + 12px * var(--p))
+      color-mix(in srgb, var(--color-ion) calc(var(--p) * 55%), transparent);
+    opacity: calc(0.7 + 0.3 * var(--p));
+  }
+
+  /*
+   * THE MARK YIELDS; IT NEVER LEAVES.
+   *
+   * At rest it is large and sits toward the middle of the opening, so the
+   * aperture reads as OCCUPIED — an earlier version kept it small and hard left
+   * at every value of `--p`, which left the right half of the frame empty at
+   * rest and made the composition look like a picture that had failed to load.
+   *
+   * As the moment progresses it slides toward the leading edge, contracts, and
+   * fades to 28% — making room for the flagship rather than being replaced by
+   * it. Position, scale and opacity are all functions of the same `--p`, so the
+   * three can never disagree about where in the moment they are.
+   */
+  /*
+   * THE MARK RUNS ON ITS OWN CLOCK.
+   *
+   * `--pm` is `--p` compressed into the first 55% of the moment, so the mark has
+   * finished contracting and moving to the leading edge BEFORE the flagship
+   * finishes resolving (which completes at p = 0.6). Driving both from raw `--p`
+   * put the two on the same schedule, and the result was the project's name
+   * fading in directly on top of the monogram through the whole middle of the
+   * moment — the mark made room only after the thing needing room had arrived.
+   *
+   * Opacity deliberately stays on the FULL `--p`: the recession to 28% should
+   * keep going quietly after the movement has settled, which is what makes the
+   * mark read as yielding attention rather than as an element that finished
+   * animating.
+   */
+  .identity__mark {
+    --pm: clamp(0, calc(var(--p) / 0.55), 1);
+
+    position: absolute;
+    inset-inline-start: calc(8% + (1 - var(--pm)) * 13%);
+    inset-block-start: 50%;
+    color: var(--color-text);
+
+    /* `translate` and `scale` are separate properties from `transform`, so they
+     * compose cleanly and leave `transform` free for a motion module. */
+    translate: 0 -50%;
+    scale: calc(1.45 - 0.45 * var(--pm));
+    transform-origin: center;
+
+    opacity: calc(0.92 - 0.64 * var(--p));
+  }
+
+  .identity__flagship {
+    position: absolute;
+    inset: 12% 8% 12% 46%;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2xs);
+
+    padding-inline-start: var(--space-md);
+    border-inline-start: var(--border-hairline) solid var(--color-rule-ion);
+
+    /*
+     * Resolves across the middle of the moment: nothing until p ≈ 0.3, fully
+     * present by p ≈ 0.6. `clamp()` on a unitless number keeps the expression
+     * readable and saves a second variable.
+     */
+    opacity: clamp(0, calc((var(--p) - 0.3) / 0.3), 1);
+  }
+
+  .identity__flagship-title {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: var(--color-text-strong);
+    transition: color var(--duration-fast) var(--ease-settle);
+  }
+
+  .identity__flagship-title:hover,
+  .identity__flagship-title:focus-visible {
+    color: var(--color-ion);
+  }
+
+  /* ── Touch and small viewports ──────────────────────────────────────────── */
+
+  /*
+   * Below the two-column breakpoint the portal is not a shrunken version of the
+   * desktop composition — it is re-authored as an environmental substrate that
+   * sits beneath the identity block in normal flow: oversized, cropped at the
+   * inline edge, low contrast, and revealed by ordinary scrolling.
+   *
+   * The oversizing is applied to the INNER element. The outer one stays exactly
+   * 100% wide and clips, which is why this cannot produce horizontal overflow.
+   */
+  @media (max-width: 63.999rem) {
+    .identity__portal {
+      --portal-mark-size: clamp(5rem, 26vw, 9rem);
+      margin-block-start: var(--space-lg);
+    }
+
+    .identity__substrate {
+      /* Wider than the box that clips it, so the aperture reads as continuing
+       * past the edge of the screen rather than stopping at it. This is the one
+       * element allowed to exceed its container, and it is allowed to precisely
+       * because `.identity__portal` clips. */
+      inline-size: 132%;
+      max-inline-size: none;
+      /* Quieter than on desktop: here it is environment behind a text block,
+       * not a composition the reader is looking at directly. */
+      opacity: 0.72;
+    }
+
+    .identity__flagship {
+      /* Anchored to the portal, which is exactly the available width — so these
+       * insets are the real screen edges and the title cannot be cropped. */
+      inset: auto 0 8% 40%;
+      justify-content: flex-end;
+    }
+  }
+
+  @media (max-width: 30rem) {
+    .identity__substrate {
+      inline-size: 146%;
+    }
+
+    .identity__flagship {
+      inset-inline-start: 38%;
+    }
+
+    .identity__flagship-title {
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* ── Desktop composition ────────────────────────────────────────────────── */
+
+  @media (min-width: 64rem) {
+    .identity__grid {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: var(--grid-gap);
+      align-items: center;
+    }
+
+    .identity__portal {
+      --portal-mark-size: clamp(7rem, 11vw, 11rem);
+    }
+  }
+
+  /* ── The capability gate ────────────────────────────────────────────────── */
+
+  /*
+   * The ONLY place `--p` starts closed. Every condition here is a real
+   * requirement of the scrubbed version:
+   *
+   *   .js                       something exists to scrub it back open
+   *   min-width: 64rem          there are two columns for the moment to happen in
+   *   pointer: fine + hover     a pinned scrub on a touch device fights the
+   *                             reader's own scrolling
+   *   no-preference             it is motion, and it is the loudest motion here
+   *
+   * Miss any one of them and the composition is simply the open state.
+   */
+  @media (min-width: 64rem) and (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(html.js) .identity__portal {
+      --p: 0;
+    }
+  }
+</style>

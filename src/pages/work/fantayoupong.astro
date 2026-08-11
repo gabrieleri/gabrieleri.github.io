@@ -2,70 +2,76 @@
 /**
  * /work/fantayoupong — CASE STUDY
  * ───────────────────────────────────────────────────────────────────────────
- * PHASE 1 SCOPE: the route, its document structure and its heading hierarchy.
- * The narrative itself is not written yet.
+ * The route, its document structure, and the chapters as far as the supplied
+ * facts reach.
  *
  * CONTENT POLICY — read before extending this file:
  *   • Every technical claim here is verifiable from the project repositories.
  *   • No metrics (users, matches, uptime, revenue) are stated, because none have
  *     been supplied. Invented numbers on a case study are the fastest way to
  *     lose a reader who knows the domain.
- *   • No screenshots are referenced. When real captures exist, place them in
- *     `src/assets/work/fantayoupong/` and render them through <Image> with
- *     explicit dimensions so they reserve layout space.
+ *   • No screenshots are referenced, and no placeholder media frame is drawn.
+ *     When real captures exist, put them in `src/assets/work/fantayoupong/` and
+ *     render them through <Image> with explicit dimensions so they reserve
+ *     layout space.
  *
- * The section scaffold below follows the standard case-study arc. Each <section>
- * is a landmark with its own heading, so the outline is already correct and
- * filling in prose requires no structural change.
+ * The chapter scaffold follows the standard arc and each chapter is a landmark
+ * with its own heading, so the outline is already correct and filling in prose
+ * requires no structural change.
+ *
+ * This page does NOT arm the opening sequence or the Act Index. It has no acts,
+ * and re-running the identity introduction here would be an interruption rather
+ * than an introduction.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE } from '../../consts';
 
 const title = 'FantaYouPong';
 const description =
-  'Case study: FantaYouPong — a fantasy-sport platform of two Flutter applications on a shared Firebase backend, led by ' +
-  SITE.name +
-  '.';
+  'Case study: FantaYouPong — a fantasy-sport platform of two Flutter applications ' +
+  `on a shared Firebase backend, led by ${SITE.name}.`;
 
 /**
  * Case-study chapters. Kept as data so the in-page contents list and the
- * sections themselves can never drift out of sync.
+ * chapters themselves can never drift out of sync.
  */
 const CHAPTERS = [
   {
     id: 'overview',
     index: '01',
     heading: 'Overview',
-    summary:
-      'What the platform is, who it serves, and the shape of the system: a management application and a user-facing application sharing one backend.',
+    body: 'What the platform is and the shape of the system: a management application and a user-facing application sharing one backend, shipped to Android and iOS from a single Flutter codebase.',
   },
   {
     id: 'role',
     index: '02',
-    heading: 'Role and responsibilities',
-    summary:
-      'Lead Developer. Architecture, data modelling, security rules, release engineering and the testing discipline across both applications.',
+    heading: 'Role',
+    body: 'Lead Developer. Architecture, data modelling, security rules, release engineering and the testing discipline across both applications.',
   },
   {
     id: 'architecture',
     index: '03',
     heading: 'Architecture',
-    summary:
-      'Flutter clients against Firebase: Cloud Firestore for data, Cloud Functions for server-side logic, Cloud Storage for media, with authorisation expressed as security rules.',
+    body: 'Flutter clients against Firebase: Cloud Firestore for data, Cloud Functions for server-side logic, Cloud Storage for media, with authorisation expressed as security rules rather than enforced in the client.',
   },
   {
     id: 'challenges',
     index: '04',
     heading: 'Engineering challenges',
-    summary:
-      'The problems worth writing about — where the data model and the interface constrained each other.',
+    body: 'The problems worth writing about are the ones where the data model and the interface constrained each other — where a query that reads cleanly forces an index, and an index forces a shape on the screen above it.',
   },
   {
     id: 'outcome',
     index: '05',
     heading: 'Outcome',
-    summary: 'Where the platform stands and what comes next.',
+    body: 'Where the platform stands, and what comes next.',
   },
+] as const;
+
+const FACTS = [
+  { term: 'Role', value: 'Lead Developer' },
+  { term: 'Platform', value: 'Android, iOS' },
+  { term: 'Stack', value: 'Flutter, Dart, Firebase' },
 ] as const;
 ---
 
@@ -73,14 +79,18 @@ const CHAPTERS = [
   <article class="case">
     {/* ── Header ─────────────────────────────────────────────────────────── */}
     <header class="case__header">
-      <div class="container">
+      <div class="wrap">
         <p class="case__back">
           <a class="link" href="/#work">Selected work</a>
         </p>
 
-        <p class="eyebrow case__eyebrow">Case study</p>
+        <p class="eyebrow case__eyebrow">
+          <span class="case__eyebrow-index">01</span>
+          <span class="case__eyebrow-dash" aria-hidden="true">—</span>
+          <span>Case study</span>
+        </p>
 
-        <h1 class="display-xl case__title">{title}</h1>
+        <h1 class="display-act case__title">{title}</h1>
 
         <p class="lead case__lead">
           A fantasy-sport platform built as two Flutter applications on a shared
@@ -88,32 +98,28 @@ const CHAPTERS = [
         </p>
 
         <dl class="case__facts">
-          <div class="case__fact">
-            <dt class="eyebrow">Role</dt>
-            <dd>Lead Developer</dd>
-          </div>
-          <div class="case__fact">
-            <dt class="eyebrow">Platform</dt>
-            <dd>Android, iOS</dd>
-          </div>
-          <div class="case__fact">
-            <dt class="eyebrow">Stack</dt>
-            <dd>Flutter, Dart, Firebase</dd>
-          </div>
+          {
+            FACTS.map((fact) => (
+              <div class="case__fact">
+                <dt class="eyebrow">{fact.term}</dt>
+                <dd class="case__fact-value">{fact.value}</dd>
+              </div>
+            ))
+          }
         </dl>
       </div>
     </header>
 
     {/* ── Contents ───────────────────────────────────────────────────────── */}
     <nav class="case__contents" aria-labelledby="contents-heading">
-      <div class="container">
+      <div class="wrap">
         <h2 id="contents-heading" class="eyebrow">Contents</h2>
         <ol class="case__contents-list">
           {
             CHAPTERS.map((chapter) => (
               <li>
                 <a class="case__contents-link" href={`#${chapter.id}`}>
-                  <span class="case__contents-index mono">{chapter.index}</span>
+                  <span class="index-numeral">{chapter.index}</span>
                   <span>{chapter.heading}</span>
                 </a>
               </li>
@@ -130,20 +136,21 @@ const CHAPTERS = [
           class="case__chapter"
           id={chapter.id}
           aria-labelledby={`${chapter.id}-heading`}
-          data-section={chapter.id}
         >
-          <div class="container">
-            <div class="case__chapter-head" data-reveal-group>
+          <div class="wrap spine">
+            <div class="spine__rail">
               <p class="eyebrow" data-reveal>
-                <span class="eyebrow__index">{chapter.index}</span>
+                <span class="case__eyebrow-index">{chapter.index}</span>
               </p>
-              <h2 id={`${chapter.id}-heading`} class="display-lg" data-reveal="rise">
-                {chapter.heading}
-              </h2>
             </div>
 
-            <div class="case__chapter-body prose" data-reveal>
-              <p>{chapter.summary}</p>
+            <div data-reveal-group>
+              <h2 id={`${chapter.id}-heading`} class="display-section" data-reveal="rise">
+                {chapter.heading}
+              </h2>
+              <div class="case__chapter-body prose" data-reveal>
+                <p>{chapter.body}</p>
+              </div>
             </div>
           </div>
         </section>
@@ -152,7 +159,7 @@ const CHAPTERS = [
 
     {/* ── Footer nav ─────────────────────────────────────────────────────── */}
     <footer class="case__footer">
-      <div class="container">
+      <div class="wrap">
         <hr class="rule" />
         <p class="case__footer-link">
           <a class="link" href="/#contact">Get in touch about this project</a>
@@ -164,7 +171,7 @@ const CHAPTERS = [
 
 <style>
   .case__header {
-    padding-block: calc(var(--header-height) + var(--space-3xl)) var(--space-2xl);
+    padding-block: var(--space-2xl) var(--space-xl);
   }
 
   .case__back {
@@ -172,7 +179,19 @@ const CHAPTERS = [
   }
 
   .case__eyebrow {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2xs);
     margin-block-start: var(--space-2xl);
+  }
+
+  .case__eyebrow-index {
+    color: var(--color-ion);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .case__eyebrow-dash {
+    color: var(--color-text-ghost);
   }
 
   .case__title {
@@ -193,8 +212,9 @@ const CHAPTERS = [
     gap: var(--space-lg);
   }
 
-  .case__fact dd {
+  .case__fact-value {
     margin-block-start: var(--space-2xs);
+    margin-inline-start: 0;
     font-size: var(--text-sm);
     color: var(--color-text);
   }
@@ -208,7 +228,7 @@ const CHAPTERS = [
   /* ── Contents ─────────────────────────────────────────────────────────── */
 
   .case__contents {
-    padding-block: var(--space-2xl);
+    padding-block: var(--space-xl);
     background-color: var(--color-surface-alt);
   }
 
@@ -216,7 +236,6 @@ const CHAPTERS = [
     margin-block-start: var(--space-md);
     display: grid;
     gap: var(--space-2xs);
-    counter-reset: none;
   }
 
   .case__contents-link {
@@ -226,7 +245,7 @@ const CHAPTERS = [
     padding-block: var(--space-2xs);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-    transition: color var(--duration-fast) var(--ease-out-quart);
+    transition: color var(--duration-fast) var(--ease-settle);
   }
 
   .case__contents-link:hover,
@@ -234,37 +253,25 @@ const CHAPTERS = [
     color: var(--color-text-strong);
   }
 
-  .case__contents-index {
-    color: var(--color-accent);
-    font-size: var(--text-2xs);
-  }
-
   /* ── Chapters ─────────────────────────────────────────────────────────── */
 
   .case__chapter {
-    padding-block: var(--space-section-tight);
+    padding-block: var(--space-block);
     border-block-start: var(--border-hairline) solid var(--color-rule);
   }
 
-  .case__chapter-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
-
   .case__chapter-body {
-    margin-block-start: var(--space-lg);
-    color: var(--color-text-muted);
+    margin-block-start: var(--space-md);
   }
 
   /* ── Footer ───────────────────────────────────────────────────────────── */
 
   .case__footer {
-    padding-block: var(--space-2xl) var(--space-3xl);
+    padding-block: var(--space-xl) var(--space-2xl);
   }
 
   .case__footer-link {
-    margin-block-start: var(--space-xl);
+    margin-block-start: var(--space-lg);
     font-size: var(--text-sm);
   }
 </style>

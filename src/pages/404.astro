@@ -10,12 +10,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
 <BaseLayout title="Page not found" noindex>
   <section class="notfound" aria-labelledby="notfound-heading">
-    <div class="container">
-      <p class="eyebrow"><span class="eyebrow__index">404</span></p>
-      <h1 id="notfound-heading" class="display-lg">This page does not exist</h1>
-      <p class="lead">
-        The address may be mistyped, or the page may have moved.
+    <div class="wrap">
+      <p class="eyebrow">
+        <span class="notfound__code">404</span>
       </p>
+      <h1 id="notfound-heading" class="display-act notfound__heading">
+        This page does not exist
+      </h1>
+      <p class="lead">The address may be mistyped, or the page may have moved.</p>
       <p class="notfound__action">
         <a class="link" href="/">Return to the homepage</a>
       </p>
@@ -28,14 +30,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     min-block-size: 70svh;
     display: flex;
     align-items: center;
-    padding-block: var(--space-4xl);
+    padding-block: var(--space-3xl);
   }
 
-  .notfound h1 {
+  .notfound__code {
+    color: var(--color-ion);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .notfound__heading {
     margin-block: var(--space-sm) var(--space-md);
   }
 
   .notfound__action {
     margin-block-start: var(--space-xl);
+    font-size: var(--text-sm);
   }
 </style>

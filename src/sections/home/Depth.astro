@@ -1,0 +1,82 @@
+---
+/**
+ * ACT 03 — DEPTH
+ * ───────────────────────────────────────────────────────────────────────────
+ * Surface → Logic → System: the second of the three memorable moments, and the
+ * only act whose argument is carried by a figure rather than by prose.
+ *
+ * WHY THIS ACT IS NOT PINNED
+ * A pin was budgeted for this sequence and is deliberately not spent. The test a
+ * pin has to pass is: *does watching the figure assemble teach the reader
+ * something that seeing it complete does not?* Here the honest answer is that
+ * the assembly makes the ORDER legible — and the order is already carried by the
+ * numbered indices and by the trace's top-to-bottom direction, both of which are
+ * static. So the sequence plays once as the figure arrives, and costs the reader
+ * nothing: no 180vh of captured scroll, no scroll-position maths, and no risk of
+ * a reader fighting the page to get past a diagram.
+ *
+ * The legend beneath the figure is not a caption. It is the same three
+ * definitions in reading form, so the act works for someone who never sees the
+ * figure animate — or never sees the figure at all.
+ */
+import { ACTS, DEPTH, STRATA } from '../../consts';
+import Act from '../../components/Act.astro';
+import SlsFigure from '../../components/SlsFigure.astro';
+
+const act = ACTS.find((entry) => entry.id === 'system')!;
+---
+
+<Act act={act}>
+  <p class="lead" data-reveal>{DEPTH.lead}</p>
+
+  <div class="depth__figure" data-reveal="rise">
+    <SlsFigure />
+  </div>
+
+  <dl class="depth__legend" data-reveal-group>
+    {
+      STRATA.map((stratum) => (
+        <div class="depth__legend-item" data-reveal="rise">
+          <dt class="depth__legend-term">{stratum.title}</dt>
+          <dd class="depth__legend-def">{stratum.body}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</Act>
+
+<style>
+  .depth__figure {
+    margin-block-start: var(--space-lg);
+  }
+
+  .depth__legend {
+    margin-block-start: var(--space-lg);
+    display: grid;
+    gap: var(--space-md);
+  }
+
+  .depth__legend-term {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-medium);
+    letter-spacing: var(--tracking-meta);
+    text-transform: uppercase;
+    color: var(--color-ion);
+    margin-block-end: var(--space-3xs);
+  }
+
+  .depth__legend-def {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    color: var(--color-text-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .depth__legend {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--grid-gap);
+    }
+  }
+</style>
