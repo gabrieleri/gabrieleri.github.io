@@ -82,19 +82,72 @@ export const actSpyModule: AnimationModule = {
       }
     };
 
+    /** Cached document-space offsets, refreshed only when layout can have changed. */
+    let offsets: { id: string; top: number }[] = [];
+    let docHeight = 0;
+    let viewportHeight = 0;
+
+    /*
+     * THE MEASUREMENT IS SEPARATED FROM THE ANSWER, AND THAT IS THE WHOLE POINT.
+     *
+     * `header.ts` writes classes to the masthead on the same scroll tick, and a
+     * class write invalidates layout. A `getBoundingClientRect()` in the handler
+     * that follows therefore forces the browser to flush that layout
+     * synchronously, every tick, on every device — including under reduced
+     * motion, where both of these modules deliberately still run.
+     *
+     * So geometry is read on refresh and the tick does arithmetic. The answer is
+     * still derived from position rather than accumulated from events, which is
+     * the property that stops it drifting.
+     *
+     * Every value here forces a layout, so it is done once per event that can
+     * actually move an act: setup, any ScrollTrigger refresh (font load, trigger
+     * recalculation), and a viewport resize.
+     *
+     * THE RESIZE LISTENER IS NOT REDUNDANT WITH `onRefresh`, AND REMOVING IT
+     * REINTRODUCES A REAL BUG.
+     *
+     * `core/gsap.ts` sets `autoRefreshEvents` to
+     * `visibilitychange,DOMContentLoaded,load` — deliberately WITHOUT `resize`,
+     * to stop the mobile URL bar collapsing into a mid-scroll jump. That also
+     * sets ScrollTrigger's internal `_ignoreResize`, so `onRefresh` genuinely
+     * never fires for a resize here. `matchMedia` rebuilds this module only when
+     * a breakpoint band is crossed, so a vertical resize or an orientation change
+     * inside one band would otherwise leave these offsets stale — and a stale
+     * offset marks the wrong act, which tells a screen-reader user they are
+     * somewhere they are not. That is a worse defect than the layout read this
+     * caching removes, so the cache is invalidated explicitly.
+     *
+     * This re-measures a local cache; it does NOT call `ScrollTrigger.refresh()`,
+     * so it cannot cause the jump that the `autoRefreshEvents` config prevents.
+     */
+    const measure = (): void => {
+      const scrollY = window.scrollY;
+      offsets = acts.map((act) => ({
+        id: act.dataset.act ?? '',
+        top: act.getBoundingClientRect().top + scrollY,
+      }));
+      docHeight = document.documentElement.scrollHeight;
+      viewportHeight = window.innerHeight;
+    };
+
     /**
      * Recomputed from scroll position rather than accumulated from enter/leave
      * events. Events can be missed — a fast scroll, a programmatic jump, a
      * fragment navigation on load — and a missed event leaves the wrong item
      * marked indefinitely. Deriving the answer from position cannot drift.
+     *
+     * Pure arithmetic: reads no layout, writes nothing unless the act changed.
+     * `top + scrollY` is the act's document-space offset, so comparing it against
+     * `scrollY + viewportHeight * READING_LINE` is the same test as comparing a
+     * viewport-space `top` against `viewportHeight * READING_LINE`.
      */
     const update = (): void => {
-      const line = window.innerHeight * READING_LINE;
+      const line = window.scrollY + viewportHeight * READING_LINE;
       let found: string | null = null;
 
-      for (const act of acts) {
-        const { top } = act.getBoundingClientRect();
-        if (top <= line) found = act.dataset.act ?? null;
+      for (const entry of offsets) {
+        if (entry.top <= line) found = entry.id || null;
       }
 
       /*
@@ -103,9 +156,9 @@ export const actSpyModule: AnimationModule = {
        * the page is scrolled to the end, the last act is the current one by
        * definition.
        */
-      const atEnd =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      if (atEnd) found = acts[acts.length - 1]?.dataset.act ?? found;
+      if (window.scrollY + viewportHeight >= docHeight - 2) {
+        found = offsets[offsets.length - 1]?.id || found;
+      }
 
       mark(found);
     };
@@ -114,12 +167,33 @@ export const actSpyModule: AnimationModule = {
       start: 0,
       end: 'max',
       onUpdate: update,
-      onRefresh: update,
+      onRefresh: () => {
+        measure();
+        update();
+      },
     });
 
+    /*
+     * Handled synchronously rather than debounced. The browser already coalesces
+     * resize events to at most one per frame, and it is relaying the whole page
+     * out anyway — one extra measurement on a frame the reader is actively
+     * resizing costs nothing, and it keeps the scroll path free of layout reads,
+     * which is the property that matters.
+     */
+    const remeasure = (): void => {
+      measure();
+      update();
+    };
+
+    window.addEventListener('resize', remeasure);
+    window.addEventListener('orientationchange', remeasure);
+
+    measure();
     update();
 
     return () => {
+      window.removeEventListener('resize', remeasure);
+      window.removeEventListener('orientationchange', remeasure);
       trigger.kill();
       mark(null);
     };
