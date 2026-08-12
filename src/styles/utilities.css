@@ -108,8 +108,8 @@
  *
  * A `border` is all-or-nothing: it exists fully or not at all, which is what
  * made the resting state read as an empty rectangle waiting for something to be
- * put in it. The edge here is instead eight background segments — two arms at
- * each corner — whose length is a function of `--edge-p`:
+ * put in it. The edge here is instead two arms at each corner, whose combined
+ * reach is a function of `--edge-p`:
  *
  *     --edge-p: 0    four corner marks. A registration plate: something has been
  *                    positioned here deliberately, and nothing is missing.
@@ -121,10 +121,33 @@
  * a caller that says nothing gets the complete frame, which means no consumer
  * has to know this mechanism exists.
  *
- * Backgrounds rather than pseudo-elements because a single element then carries
- * the whole edge: nothing to keep in sync, and both `::before` and `::after`
- * stay free for the consumer.
+ * THE EDGE IS SPLIT INTO A STATIC PART AND A MOVING PART, AND THAT SPLIT IS THE
+ * WHOLE PERFORMANCE STORY.
+ *
+ * The eight background segments below draw the RESTING corner marks at a
+ * constant `--edge-mark`, so they rasterise once and never again. The part that
+ * GROWS is `.aperture__corner`, whose pseudo-elements are scaled with
+ * `transform`. An earlier version drove all eight `background-size` entries from
+ * `--edge-p`, which re-rasterised eight gradient layers across the hero plate on
+ * every frame of a scroll-driven scrub — the dominant paint cost on the page, in
+ * the one moment least able to afford it. `background-size` cannot be
+ * composited; a scale can.
+ *
+ * Backgrounds are still what carry the resting marks, because a single element
+ * then owns the whole registration plate and both `::before` and `::after` stay
+ * free for the consumer.
  * ═════════════════════════════════════════════════════════════════════════════ */
+
+/*
+ * Registered so it resolves as a number inside every `calc()` that reads it, and
+ * so an invalid substitution falls back to the OPEN state rather than to an
+ * unparsed token. Mirrors the treatment of `--p` in Identity.astro.
+ */
+@property --edge-p {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
 
 .aperture {
   position: relative;
@@ -134,11 +157,18 @@
   --edge-color: var(--color-rule-ui);
 
   /*
-   * 50.5% rather than 50% so the two arms of an edge overlap by a fraction of a
-   * pixel when assembled. At exactly 50% a fractional container width leaves a
-   * hairline gap in the middle of the edge on some device pixel ratios.
+   * The resting corner mark. Never animated — this is the length the background
+   * segments below are fixed at.
    */
-  --edge-arm: calc(1.75rem + (50.5% - 1.75rem) * var(--edge-p));
+  --edge-mark: 1.75rem;
+
+  /*
+   * Where an arm ends when the frame is complete. 50.5% rather than 50% so the
+   * two arms of an edge overlap by a fraction of a pixel when assembled. At
+   * exactly 50% a fractional container width leaves a hairline gap in the middle
+   * of the edge on some device pixel ratios.
+   */
+  --edge-reach: 50.5%;
 
   clip-path: polygon(
     0 0,
@@ -158,18 +188,18 @@
     linear-gradient(var(--edge-color), var(--edge-color)),
     linear-gradient(var(--edge-color), var(--edge-color));
 
-  /* Horizontal arms take their length from the width, vertical arms from the
-   * height — which is what a percentage in each position means to
-   * `background-size`, so one expression serves both. */
+  /* The resting marks, at a constant length. Horizontal segments take their
+   * thickness from the block axis and vertical ones from the inline axis, which
+   * is what the two positions mean to `background-size`. */
   background-size:
-    var(--edge-arm) var(--border-hairline),
-    var(--border-hairline) var(--edge-arm),
-    var(--edge-arm) var(--border-hairline),
-    var(--border-hairline) var(--edge-arm),
-    var(--edge-arm) var(--border-hairline),
-    var(--border-hairline) var(--edge-arm),
-    var(--edge-arm) var(--border-hairline),
-    var(--border-hairline) var(--edge-arm);
+    var(--edge-mark) var(--border-hairline),
+    var(--border-hairline) var(--edge-mark),
+    var(--edge-mark) var(--border-hairline),
+    var(--border-hairline) var(--edge-mark),
+    var(--edge-mark) var(--border-hairline),
+    var(--border-hairline) var(--edge-mark),
+    var(--edge-mark) var(--border-hairline),
+    var(--border-hairline) var(--edge-mark);
 
   background-position:
     left top,
@@ -183,6 +213,92 @@
 
   background-repeat: no-repeat;
   background-origin: border-box;
+}
+
+/*
+ * THE GROWING ARMS.
+ *
+ * The eight background layers above draw the resting corner marks and never
+ * change. These four elements carry the part that MOVES: each spans the whole
+ * plate so its percentages resolve against the plate's own box, and its two
+ * pseudo-elements are the horizontal and vertical arms of one corner, scaled
+ * from that corner outward.
+ *
+ * Transform-only, so the scrub never leaves the compositor.
+ */
+.aperture__corner {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aperture__corner::before,
+.aperture__corner::after {
+  content: '';
+  position: absolute;
+  background-color: var(--edge-color);
+}
+
+/* Horizontal arms: start where the corner mark ends, reach the midpoint. */
+.aperture__corner::before {
+  inline-size: calc(var(--edge-reach) - var(--edge-mark));
+  block-size: var(--border-hairline);
+  transform: scaleX(var(--edge-p));
+}
+
+/* Vertical arms. */
+.aperture__corner::after {
+  inline-size: var(--border-hairline);
+  block-size: calc(var(--edge-reach) - var(--edge-mark));
+  transform: scaleY(var(--edge-p));
+}
+
+.aperture__corner[data-corner='tl']::before {
+  left: var(--edge-mark);
+  top: 0;
+  transform-origin: left center;
+}
+
+.aperture__corner[data-corner='tl']::after {
+  left: 0;
+  top: var(--edge-mark);
+  transform-origin: center top;
+}
+
+.aperture__corner[data-corner='tr']::before {
+  right: var(--edge-mark);
+  top: 0;
+  transform-origin: right center;
+}
+
+.aperture__corner[data-corner='tr']::after {
+  right: 0;
+  top: var(--edge-mark);
+  transform-origin: center top;
+}
+
+.aperture__corner[data-corner='bl']::before {
+  left: var(--edge-mark);
+  bottom: 0;
+  transform-origin: left center;
+}
+
+.aperture__corner[data-corner='bl']::after {
+  left: 0;
+  bottom: var(--edge-mark);
+  transform-origin: center bottom;
+}
+
+.aperture__corner[data-corner='br']::before {
+  right: var(--edge-mark);
+  bottom: 0;
+  transform-origin: right center;
+}
+
+.aperture__corner[data-corner='br']::after {
+  right: 0;
+  bottom: var(--edge-mark);
+  transform-origin: center bottom;
 }
 
 .aperture--ion {

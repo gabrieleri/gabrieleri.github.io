@@ -137,6 +137,17 @@ const lastLine = IDENTITY.wordmark.length - 1;
     <div class="identity__portal" data-intro="rise" data-identity-portal>
       <div class="identity__plate aperture aperture--ion">
         {/*
+          The four growing edges. Decorative, out of flow (absolutely positioned
+          by `.aperture__corner` in utilities.css), and the only part of the frame
+          that moves — the resting corner marks are backgrounds on the plate
+          itself.
+        */}
+        <i class="aperture__corner" data-corner="tl" aria-hidden="true"></i>
+        <i class="aperture__corner" data-corner="tr" aria-hidden="true"></i>
+        <i class="aperture__corner" data-corner="bl" aria-hidden="true"></i>
+        <i class="aperture__corner" data-corner="br" aria-hidden="true"></i>
+
+        {/*
           The mark is wrapped rather than styled directly.
 
           Astro scopes a component's <style> to elements in ITS OWN template, and
@@ -403,10 +414,17 @@ const lastLine = IDENTITY.wordmark.length - 1;
      * because a 60px blur on a 480px desktop plate is a soft interior bloom
      * while the same 60px on a 335px phone plate is a violet vignette in all
      * four corners — the same declaration reading as two different effects.
+     *
+     * The shadow itself is authored ONCE at full strength and the intensity is
+     * carried by `opacity`, rather than by a per-frame `color-mix()` over a
+     * travelling spread. Both of those made the browser re-blur a 60px shadow
+     * across the whole plate on every frame of the scrub; a layer's alpha is a
+     * compositor operation. 0.45 is the peak from the mix it replaces, so the
+     * strongest state is unchanged.
      */
-    box-shadow: inset 0 0 var(--plate-glow, 40px)
-      calc(var(--plate-glow-spread, -24px) + 10px * var(--p))
-      color-mix(in srgb, var(--color-ion) calc(var(--p) * 45%), transparent);
+    box-shadow: inset 0 0 var(--plate-glow, 40px) var(--plate-glow-spread, -24px)
+      var(--color-ion);
+    opacity: calc(var(--p) * 0.45);
   }
 
   /*
