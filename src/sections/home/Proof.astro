@@ -126,7 +126,7 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
     background-color: var(--color-ion);
     transform: scaleY(0);
     transform-origin: top;
-    transition: transform var(--duration-slow) var(--ease-reveal);
+    transition: transform var(--duration-fast) var(--ease-reveal);
   }
 
   .register__link:hover .register__edge,
@@ -141,8 +141,8 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
   .register__title {
     grid-column: 2;
     transition:
-      transform var(--duration-slow) var(--ease-reveal),
-      color var(--duration-base) var(--ease-settle);
+      transform var(--duration-fast) var(--ease-reveal),
+      color var(--duration-fast) var(--ease-settle);
   }
 
   .register__link:hover .register__title,
@@ -192,9 +192,9 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
       opacity: 0;
       transform: translateX(-0.5rem);
       transition:
-        opacity var(--duration-base) var(--ease-reveal),
-        transform var(--duration-base) var(--ease-reveal),
-        color var(--duration-base) var(--ease-settle);
+        opacity var(--duration-fast) var(--ease-reveal),
+        transform var(--duration-fast) var(--ease-reveal),
+        color var(--duration-fast) var(--ease-settle);
     }
 
     .register__link:hover .register__go,
@@ -215,6 +215,21 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
    * drawn, and an arrow that is always visible.
    */
   @media (hover: none) {
+    /*
+     * The title nudge has no touch equivalent — there is nothing to reveal and
+     * `:hover` sticks after a tap, which would leave the row permanently
+     * displaced after a back-navigation.
+     *
+     * The hover variant is neutralised at its own specificity rather than by a
+     * bare `.register__title` rule: a media query adds no specificity, so the
+     * bare rule would lose to `.register__link:hover .register__title` no matter
+     * where it sits in the file. The `:focus-visible` variant is deliberately
+     * left alone — a touch device with a keyboard attached still gets the nudge.
+     */
+    .register__link:hover .register__title {
+      transform: none;
+    }
+
     .register__edge {
       transform: scaleY(1);
       background-color: var(--color-rule-ion);
