@@ -24,12 +24,14 @@
  *     E  the trace descends        1.55    2.95
  *     F  one pulse, then rest      2.60    3.60
  *
- * PLAYED ONCE, NOT SCRUBBED, NOT PINNED
+ * PLAYED ONCE, NOT SCRUBBED, NOT PINNED — AND PLAYED AFTER ITS CONTAINER HAS
+ * ARRIVED
  * A pin was budgeted for this act and is not spent — see the note in
  * `Depth.astro`. Playing once also guarantees the property a scrub cannot: a
  * reader who stops anywhere lands on a COMPLETE, legible diagram rather than a
  * half-drawn one. This figure is an explanation, and a half-drawn explanation is
- * just wrong.
+ * just wrong. The sequence also waits for the container's own `[data-reveal]` to
+ * finish, so the explanation never begins while its subject is still sliding up.
  *
  * THE DEFAULT STATE IS ASSEMBLED
  * Nothing in `SlsFigure.astro` is hidden by CSS. This module establishes the
@@ -67,6 +69,10 @@ export const depthModule: AnimationModule = {
      * No observer, no from-states. If this browser cannot tell us when the
      * figure arrives, the right answer is to leave the finished diagram alone
      * rather than to hide it and hope.
+     *
+     * `MutationObserver` deliberately gets NO hard return: it is only needed to
+     * wait for the container's arrival, and a browser without it should play
+     * immediately rather than not at all. That case is handled in `start()`.
      */
     if (typeof IntersectionObserver === 'undefined') return;
 
@@ -78,6 +84,9 @@ export const depthModule: AnimationModule = {
      * ordinary `[data-reveal]` vocabulary, which is all its ordering needs.
      */
     if (svg.getClientRects().length === 0) return;
+
+    /** Observers and listeners this setup owns, all released in the teardown. */
+    const cleanups: (() => void)[] = [];
 
     const q = gsap.utils.selector(svg);
 
@@ -260,12 +269,110 @@ export const depthModule: AnimationModule = {
      * The observer cannot make that mistake: it fires on visibility, whenever
      * that happens, and disconnects itself afterwards.
      */
+    /*
+     * THE FIGURE ASSEMBLES ONLY AFTER ITS CONTAINER HAS FINISHED ARRIVING.
+     *
+     * Both are triggered by scroll and their order was previously a race: on a
+     * tall viewport the IntersectionObserver won, and Phase A played while the
+     * whole figure was still translating and fading. An explanation must not
+     * begin before its subject has landed.
+     *
+     * `data-reveal-done` is written by `modules/reveal.ts` on completion, so it is
+     * the exact signal for "the container has arrived". The coupling is through
+     * that attribute and through the `is-revealing` class on <html> ONLY — this
+     * module imports nothing from the reveal module, which is what keeps the two
+     * independent.
+     */
+    const container = svg.closest('[data-reveal]');
+
+    /** True while the reveal contract is still armed and can still complete. */
+    const revealArmed = (): boolean =>
+      document.documentElement.classList.contains('is-revealing');
+
+    /** Set by the first of `play`/`settle`/teardown to win. Keeps both idempotent. */
+    let resolved = false;
+
+    const play = (): void => {
+      if (resolved) return;
+      resolved = true;
+      timeline.play();
+    };
+
+    /*
+     * THE RECOVERY PATH.
+     *
+     * The from-states above are established with `fromTo()`, which renders its
+     * from-value immediately — so by the time this module is waiting for anything,
+     * the figure is ALREADY decomposed and largely invisible. A paused timeline
+     * waiting on a signal that will never arrive is therefore not visually
+     * harmless: it is a permanently half-drawn explanation.
+     *
+     * That is what this covers. If the reveal contract is released without ever
+     * completing — the inline watchdog in BaseLayout stripped `is-revealing`
+     * because the reveal module failed to claim it, so `data-reveal-done` will
+     * never be written — the answer is NOT to start a four-second assembly on top
+     * of a subsystem that has already failed. It is to put the figure straight
+     * into its finished state, which is also its resting state, and stop.
+     *
+     * `progress(1)` renders the completed composition; it is not a blind timeout
+     * and it never pre-empts a sequence that could still play normally, because it
+     * is driven by the contract's own release rather than by a clock.
+     */
+    const settle = (): void => {
+      if (resolved) return;
+      resolved = true;
+      timeline.progress(1).pause();
+    };
+
+    const start = (): void => {
+      // Nothing to wait for: no container, it has already arrived, or this
+      // browser cannot tell us when it does.
+      if (
+        !container ||
+        container.hasAttribute('data-reveal-done') ||
+        typeof MutationObserver === 'undefined'
+      ) {
+        play();
+        return;
+      }
+
+      // The contract was already released without completing — there is no
+      // arrival still coming.
+      if (!revealArmed()) {
+        settle();
+        return;
+      }
+
+      const done = new MutationObserver(() => {
+        if (!container.hasAttribute('data-reveal-done')) return;
+        done.disconnect();
+        released.disconnect();
+        play();
+      });
+
+      const released = new MutationObserver(() => {
+        if (revealArmed()) return;
+        released.disconnect();
+        done.disconnect();
+        settle();
+      });
+
+      done.observe(container, { attributes: true, attributeFilter: ['data-reveal-done'] });
+      released.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class'],
+      });
+
+      cleanups.push(() => done.disconnect());
+      cleanups.push(() => released.disconnect());
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           observer.disconnect();
-          timeline.play();
+          start();
         }
       },
       // A fifth of the figure on screen. Enough that the reader is looking at
@@ -275,6 +382,8 @@ export const depthModule: AnimationModule = {
     observer.observe(svg);
 
     return () => {
+      resolved = true;
+      for (const cleanup of cleanups) cleanup();
       observer.disconnect();
       // Land on the assembled figure, never on a from-state.
       timeline.progress(1).kill();

@@ -29,6 +29,12 @@ const act = ACTS.find((entry) => entry.id === 'system')!;
 <Act act={act}>
   <p class="lead" data-reveal>{DEPTH.lead}</p>
 
+  {/*
+    `data-reveal` here is load-bearing beyond its own fade: `modules/depth.ts`
+    waits for this element's `data-reveal-done` before starting the figure's
+    assembly, so the explanation never begins while its subject is still
+    arriving. Removing it does not just drop a fade — it un-gates the sequence.
+  */}
   <div class="depth__figure" data-reveal="rise">
     <SlsFigure />
   </div>
