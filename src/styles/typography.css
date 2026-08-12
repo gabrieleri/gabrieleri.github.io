@@ -258,6 +258,18 @@ body {
  * 0.15em under the baseline whatever padding the call site adds — which is why
  * the touch rule below can exist at all.
  */
+/*
+ * The rule is a BACKGROUND, not a pseudo-element, and that is required rather
+ * than incidental: `.link` is inline and may wrap, and an absolutely
+ * positioned pseudo-element would anchor to the first line fragment only,
+ * dropping the underline from every subsequent line. A background paints on
+ * every fragment.
+ *
+ * Animating `background-size` is a paint property, which the aperture was
+ * corrected away from — but the cases are not comparable. This is a hairline
+ * over a few hundred square pixels for 200ms on hover, not eight gradient
+ * layers across the hero plate on every scroll frame.
+ */
 .link {
   color: var(--color-text);
   background-image: linear-gradient(var(--color-ion), var(--color-ion));
@@ -267,7 +279,7 @@ body {
   background-size: 100% var(--border-hairline);
   padding-block-end: 0.15em;
   transition:
-    background-size var(--duration-base) var(--ease-reveal),
+    background-size var(--duration-fast) var(--ease-reveal),
     color var(--duration-fast) var(--ease-settle);
 }
 

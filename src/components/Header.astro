@@ -242,7 +242,7 @@ const isHome = currentPath === '/' || currentPath === '';
     background-color: var(--color-ion);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform var(--duration-base) var(--ease-reveal);
+    transition: transform var(--duration-fast) var(--ease-reveal);
   }
 
   .site-nav__link:hover,
@@ -303,14 +303,19 @@ const isHome = currentPath === '/' || currentPath === '';
     display: block;
     block-size: 1px;
     background-color: var(--color-ion);
-    transition: transform var(--duration-base) var(--ease-transform);
   }
 
   .act-index__trigger-bars > i:nth-child(2) {
     inline-size: 66%;
   }
 
-  .act-index__trigger:hover .act-index__trigger-bars > i:nth-child(2),
+  /*
+   * Focus only. The hover variant was decoration on a control that exists only
+   * below 48rem — a touch device, where `:hover` either never fires or fires on
+   * tap and sticks, leaving the bar permanently stretched. A keyboard user does
+   * benefit from a state change here, and with no transition it is an instant,
+   * unambiguous indicator.
+   */
   .act-index__trigger:focus-visible .act-index__trigger-bars > i:nth-child(2) {
     transform: scaleX(1.5);
   }
