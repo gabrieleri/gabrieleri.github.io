@@ -28,6 +28,20 @@
  * and usable whenever `.js` is absent (see Header.astro). Nothing is ever hidden
  * from a visitor who lacks the script that would reveal it.
  *
+ * THE OPEN/CLOSE TRANSITION IS CSS-ONLY, AND THE SCRIPT MUST NOT LEARN ABOUT IT
+ * `showModal()` and `close()` are called exactly as they would be with no
+ * transition at all. The fade and the 8px rise are carried by `@starting-style`
+ * and `transition-behavior: allow-discrete`, which keep the dialog in the top
+ * layer for the length of the exit. Do NOT wrap `close()` in a `setTimeout` to
+ * "wait for the animation" — that is what breaks the platform's focus
+ * restoration, and it is the reason this is done in CSS.
+ *
+ * The panel enters from ABOVE because the trigger that summons it lives in the
+ * masthead, and the exit is shorter than the entrance: opening is the reader
+ * asking a question, closing is the system getting out of the way. Where
+ * `@starting-style` or `allow-discrete` is unsupported, the dialog simply snaps —
+ * the same progressive-enhancement posture as everything else here.
+ *
  * SHORT VIEWPORTS AND LANDSCAPE
  * The list is bottom-aligned in a flex column so it sits under the thumb, but it
  * is allowed to scroll rather than being clipped: on a 320x568 phone in
@@ -156,11 +170,60 @@ import { ACTS } from '../consts';
     background: transparent;
     color: var(--color-text);
     overflow: hidden;
+
+    /*
+     * The closed state. `display` and `overlay` are transitioned with
+     * `allow-discrete` so the dialog stays in the top layer for the length of
+     * the exit — without it, `close()` removes the element instantly and there
+     * is nothing left to animate. A browser without `allow-discrete` or
+     * `@starting-style` simply gets the snap it gets today.
+     */
+    opacity: 0;
+    transition:
+      opacity var(--duration-fast) var(--ease-exit),
+      display var(--duration-fast) allow-discrete,
+      overlay var(--duration-fast) allow-discrete;
+  }
+
+  /*
+   * The open state runs longer than the close: opening is the reader asking a
+   * question, closing is the system getting out of the way.
+   */
+  .act-index[open] {
+    opacity: 1;
+    transition:
+      opacity var(--duration-base) var(--ease-reveal),
+      display var(--duration-base) allow-discrete,
+      overlay var(--duration-base) allow-discrete;
+  }
+
+  @starting-style {
+    .act-index[open] {
+      opacity: 0;
+    }
   }
 
   .act-index::backdrop {
     background-color: var(--color-backdrop);
     backdrop-filter: blur(18px);
+    opacity: 0;
+    transition: opacity var(--duration-fast) var(--ease-exit);
+  }
+
+  /*
+   * Only the backdrop's OPACITY transitions. The 18px blur is applied at full
+   * strength throughout and fades in with the layer — interpolating a blur radius
+   * is expensive, especially in Safari, and looks no better.
+   */
+  .act-index[open]::backdrop {
+    opacity: 1;
+    transition: opacity var(--duration-base) var(--ease-reveal);
+  }
+
+  @starting-style {
+    .act-index[open]::backdrop {
+      opacity: 0;
+    }
   }
 
   .act-index__inner {
@@ -174,6 +237,21 @@ import { ACTS } from '../consts';
 
     background-color: var(--color-surface);
     box-shadow: var(--shadow-panel);
+
+    /* Enters from the masthead, where the trigger that summoned it lives. */
+    transform: translateY(calc(-1 * var(--motion-rise-sm)));
+    transition: transform var(--duration-fast) var(--ease-exit);
+  }
+
+  .act-index[open] .act-index__inner {
+    transform: translateY(0);
+    transition: transform var(--duration-base) var(--ease-reveal);
+  }
+
+  @starting-style {
+    .act-index[open] .act-index__inner {
+      transform: translateY(calc(-1 * var(--motion-rise-sm)));
+    }
   }
 
   .act-index__head {
