@@ -49,16 +49,21 @@ const {
 } = Astro.props;
 
 /**
- * BOOT SCRIPT — the `.js` flag and the theme, as source text.
+ * BOOT SCRIPT — the `.js` flag, the theme, and the reveal contract, as source
+ * text.
  *
- * Both decisions have to be made before first paint and neither can wait for a
- * bundle to download:
+ * All three decisions have to be made before first paint and none of them can
+ * wait for a bundle to download:
  *
  *   `.js`        gates every from-state on the page. Without it applied
  *                pre-paint, `[data-reveal]` elements would render visible and
  *                then be hidden — a flash of content on every load.
  *   `data-theme` decides the palette. Applied late, a dark-preferring visitor
  *                who has chosen light sees a dark flash first.
+ *   `.is-revealing`
+ *                arms the reveal from-states, and is armed here — atomically
+ *                with `.js` — so that the watchdog which strips it again is
+ *                guaranteed to exist. See the reveal watchdog comment below.
  *
  * The theme block only ever writes an EXPLICIT stored choice. When nothing is
  * stored it writes nothing at all, leaving the CSS `prefers-color-scheme` rule
@@ -76,6 +81,29 @@ const BOOT_SCRIPT = `(function () {
     var stored = localStorage.getItem('gar-theme');
     if (stored === 'light' || stored === 'dark') el.setAttribute('data-theme', stored);
   } catch (e) {}
+
+  /*
+   * THE REVEAL WATCHDOG.
+   *
+   * \`.js\` hides every [data-reveal] element, and everything that can undo
+   * that lives in the bundled chunk. This script cannot fail — it is emitted
+   * verbatim into the document — so it is what guarantees the hidden state
+   * can never outlive the thing meant to undo it. If the reveal module has
+   * not claimed the contract within three seconds, the from-states come off
+   * and the page is simply readable.
+   */
+  el.classList.add('is-revealing');
+
+  var timer = setTimeout(release, 3000);
+  function release() {
+    if (timer) { clearTimeout(timer); timer = 0; }
+    el.classList.remove('is-revealing');
+  }
+
+  window.__garReveal = {
+    claim: function () { if (timer) { clearTimeout(timer); timer = 0; } },
+    release: release
+  };
 })();`;
 
 /**

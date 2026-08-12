@@ -5,8 +5,13 @@
  * built on top of.
  *
  * This module is **load-bearing for correctness**, not decoration: `base.css`
- * hides `[data-reveal]` elements whenever `.js` is present, so this module is
- * what brings them back. Two invariants follow, and neither is negotiable:
+ * hides `[data-reveal]` elements whenever `.js` and `.is-revealing` are both
+ * present, so this module is what brings them back. `.is-revealing` is armed by
+ * the inline boot script in `BaseLayout.astro`, which also arms a watchdog that
+ * strips it if nothing claims the contract — so this module MUST claim that
+ * contract on successful setup and release it on teardown. The claim is not dead
+ * code; it is the thing that stops a three-second recovery firing over a working
+ * page. Two further invariants follow, and neither is negotiable:
  *
  *   • It must never leave an element hidden. Every code path ends at opacity 1.
  *   • It must never `clearProps` the properties it animates. The CSS rule that
@@ -24,21 +29,46 @@
  *     <p data-reveal>
  *   </div>
  *
- * READING STATES STAY CALM. The travel ceiling is 32px and the stagger is 60ms:
- * a reveal should confirm that content has arrived, not perform its arrival.
- * Anything louder belongs to one of the three moments, and the budget for those
- * is full.
+ * READING STATES STAY CALM. The travel ceiling is 32px, the stagger is 60ms
+ * and the duration is 560ms — a reveal should confirm that content has
+ * arrived, not perform its arrival. `DURATION.deep` is deliberately NOT used
+ * here: it is the budget for the three moments, and a vocabulary that fires
+ * thirty-two times a page must not borrow from it.
  */
 
 import { DURATION, EASE, STAGGER } from '../core/tokens';
 import type { AnimationModule, MotionEnv } from '../core/types';
 
+/** The contract published by the boot script in BaseLayout.astro. */
+interface RevealController {
+  /** Cancels the watchdog. */
+  claim(): void;
+  /** Strips the `.is-revealing` arming class. Idempotent. */
+  release(): void;
+}
+
+declare global {
+  interface Window {
+    __garReveal?: RevealController;
+  }
+}
+
 /** Viewport position at which a reveal begins. 88% ≈ just inside the fold. */
 const START = 'top 88%';
 
-/** Marks an element as finished so base.css can release its `will-change` hint. */
+/** Marks an element as finished. Consumed by the safety net and by depth.ts. */
 function markDone(elements: Element[]): void {
   for (const element of elements) element.setAttribute('data-reveal-done', '');
+}
+
+/** Promotes an element for the length of its tween. See base.css. */
+function markActive(elements: Element[]): void {
+  for (const element of elements) element.setAttribute('data-reveal-active', '');
+}
+
+/** Releases the compositor hint. */
+function clearActive(elements: Element[]): void {
+  for (const element of elements) element.removeAttribute('data-reveal-active');
 }
 
 function readDelay(element: Element): number {
@@ -67,7 +97,7 @@ export const revealModule: AnimationModule = {
       gsap.to(children, {
         opacity: 1,
         y: 0,
-        duration: DURATION.deep,
+        duration: DURATION.slow,
         ease: EASE.reveal,
         stagger: STAGGER.base,
         delay: readDelay(group),
@@ -77,7 +107,11 @@ export const revealModule: AnimationModule = {
           start: START,
           once: true,
         },
-        onComplete: () => markDone(children),
+        onStart: () => markActive(children),
+        onComplete: () => {
+          markDone(children);
+          clearActive(children);
+        },
       });
     }
 
@@ -98,12 +132,16 @@ export const revealModule: AnimationModule = {
           gsap.to(batch, {
             opacity: 1,
             y: 0,
-            duration: DURATION.deep,
+            duration: DURATION.slow,
             ease: EASE.reveal,
             stagger: STAGGER.tight,
             delay: readDelay(batch[0] ?? standalone[0] ?? document.body),
             overwrite: 'auto',
-            onComplete: () => markDone(batch as Element[]),
+            onStart: () => markActive(batch as Element[]),
+            onComplete: () => {
+              markDone(batch as Element[]);
+              clearActive(batch as Element[]);
+            },
           });
         },
       });
@@ -130,11 +168,31 @@ export const revealModule: AnimationModule = {
           y: 0,
           duration: DURATION.base,
           overwrite: 'auto',
-          onComplete: () => markDone(stranded),
+          // No `onStart` promotion: this is a recovery path, and promoting a
+          // 340ms fade on content that is already stranded buys nothing. It must
+          // still clear any stale flag.
+          onComplete: () => {
+            markDone(stranded);
+            clearActive(stranded);
+          },
         });
       }
     }, 2000);
 
-    return () => window.clearTimeout(safetyNet);
+    /*
+     * Claimed LAST, not first. Everything above has now successfully attached, so
+     * this module is genuinely able to reveal what `.is-revealing` hid. If any
+     * line above had thrown, the registry would have caught it and the inline
+     * watchdog would still be armed to recover the page.
+     */
+    window.__garReveal?.claim();
+
+    return () => {
+      window.clearTimeout(safetyNet);
+      // Never leave content armed-but-unowned: if this module is torn down (a
+      // matchMedia revert, reduced motion enabled mid-session), the from-states
+      // must come off with it.
+      window.__garReveal?.release();
+    };
   },
 };

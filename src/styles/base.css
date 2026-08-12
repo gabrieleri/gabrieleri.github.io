@@ -210,34 +210,47 @@ body {
  * mobile Act Index disclosure, for the same reason: never show a collapsed state
  * that only script can expand.
  *
+ * The from-state is armed by `.is-revealing`, a second class stamped by the same
+ * pre-paint script, exactly as the intro contract below is armed by `.is-intro`.
+ * That script also owns a watchdog which strips the class again if the reveal
+ * module never claims it, so the hidden state can never outlive the code meant
+ * to undo it.
+ *
  * Consequences, all intentional:
  *   • No JavaScript          → everything is readable. Nothing to un-hide.
- *   • JS fails to load       → same.
- *   • GSAP chunk 404s        → same.
- *   • prefers-reduced-motion → same, with no layout jump.
- *   • JS present + motion OK → elements start hidden with no flash of content,
- *                              because the class is applied pre-paint.
+ *   • JS fails to load       → `.is-revealing` is never stamped. Readable.
+ *   • GSAP chunk 404s        → the inline watchdog in BaseLayout strips
+ *                              `.is-revealing` after 3s. Readable.
+ *   • reveal module throws   → same watchdog, same 3s. Readable.
+ *   • prefers-reduced-motion → readable, with no layout jump.
+ *   • JS present + motion OK → elements start hidden with no flash of
+ *                              content, because the class is applied
+ *                              pre-paint, and the reveal module claims the
+ *                              contract before the watchdog fires.
  *
  * Never invert this by hiding elements unconditionally and revealing them in JS.
  * ═════════════════════════════════════════════════════════════════════════════ */
 
-.js [data-reveal] {
+.js.is-revealing [data-reveal] {
   opacity: 0;
+}
+
+/*
+ * The compositor hint exists only for the length of the tween: `reveal.ts` sets
+ * `data-reveal-active` in `onStart` and removes it in `onComplete`. Declaring it
+ * up front would promote every reveal on the page at first paint, most of them
+ * thousands of pixels below the fold and many of them never animated at all.
+ */
+.js.is-revealing [data-reveal][data-reveal-active] {
   will-change: opacity, transform;
 }
 
-.js [data-reveal='rise'] {
+.js.is-revealing [data-reveal='rise'] {
   transform: translate3d(0, var(--motion-rise), 0);
 }
 
-.js [data-reveal='rise-lg'] {
+.js.is-revealing [data-reveal='rise-lg'] {
   transform: translate3d(0, var(--motion-rise-lg), 0);
-}
-
-/* Once an animation module has taken ownership of an element it sets this
- * attribute, which drops the `will-change` hint to release compositor memory. */
-.js [data-reveal][data-reveal-done] {
-  will-change: auto;
 }
 
 /* Locks background scroll while the mobile Act Index covers the viewport. */
@@ -259,7 +272,7 @@ body {
  *
  *   .is-intro        an opening sequence is armed; hero content starts hidden
  *   .is-intro-full   ...the complete sequence
- *   .is-intro-short  ...the abbreviated one, ~400ms
+ *   .is-intro-short  ...the abbreviated one, ~450ms
  *
  * Those classes are stamped pre-paint by the inline script in BaseLayout, which
  * also owns a watchdog that strips them again if nothing has claimed the intro
@@ -327,10 +340,14 @@ html.is-intro [data-intro][data-intro-done] {
  * Motion is REDUCED, not stripped: opacity and colour transitions are
  * vestibular-safe and are kept near-instant rather than killed, so the interface
  * still confirms interaction. Anything that translates, scales or loops stops.
+ *
+ * The mechanism matters: transitions are restricted by PROPERTY, not
+ * collapsed by duration. Killing `transition-duration` globally is the
+ * boilerplate version of this rule and it takes the colour feedback with it.
  * ═════════════════════════════════════════════════════════════════════════════ */
 
 @media (prefers-reduced-motion: reduce) {
-  .js [data-reveal] {
+  .js.is-revealing [data-reveal] {
     opacity: 1 !important;
     transform: none !important;
     will-change: auto !important;
@@ -357,9 +374,20 @@ html.is-intro [data-intro][data-intro-done] {
   *,
   *::before,
   *::after {
+    /* Loops and keyframed motion stop outright. */
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+
+    /*
+     * Transitions are RESTRICTED, not killed. Only properties that cannot move
+     * anything survive, at a duration short enough to read as immediate feedback
+     * rather than as animation. Everything that translates, scales or rotates is
+     * simply not in the list, so it changes instantly.
+     */
+    transition-property: opacity, color, background-color, border-color,
+      text-decoration-color, fill, stroke, box-shadow !important;
+    transition-duration: 120ms !important;
+
     scroll-behavior: auto !important;
   }
 
@@ -385,7 +413,7 @@ html.is-intro [data-intro][data-intro-done] {
  * ═════════════════════════════════════════════════════════════════════════════ */
 
 @media print {
-  .js [data-reveal],
+  .js.is-revealing [data-reveal],
   html.is-intro [data-intro] {
     opacity: 1 !important;
     transform: none !important;

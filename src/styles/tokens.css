@@ -479,6 +479,11 @@
  * system itself: the compositions change too, and each sequence authors its own
  * still or stepped alternative. This block only guarantees that nothing that
  * slipped through still moves.
+ *
+ * Transitions are NOT primarily controlled from here. `base.css` restricts them
+ * by property — movement is excluded from the list and non-spatial feedback
+ * resolves at 120ms — so this `1ms` floor is a backstop for animations and for
+ * any token-driven length that survives that filter, not the primary control.
  * ───────────────────────────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {

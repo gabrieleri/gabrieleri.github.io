@@ -77,10 +77,15 @@ const CUE = {
  * The abbreviated sequence for a repeat visit in the same session.
  *
  * Rather than write a second choreography, the same cues are replayed on a
- * compressed clock: the ORDER and the PROPORTIONS survive while the whole thing
- * lands in about a third of a second. It reads as the same gesture played
- * quickly, which is the point — a returning visitor should recognise the site,
- * not sit through its introduction again.
+ * compressed clock: the ORDER and the PROPORTIONS survive while the whole
+ * thing lands in about 450ms against the full sequence's 1.3s. It reads as
+ * the same gesture played quickly, which is the point — a returning visitor
+ * should recognise the site, not sit through its introduction again.
+ *
+ * BOTH positions and durations are scaled. Scaling positions alone leaves
+ * every tween running its full length and merely overlaps them, which is what
+ * this constant used to do: the "short" sequence ran for 1.04s against the
+ * full 1.32s, and a returning visitor waited almost as long as a new one.
  */
 const SHORT_SCALE = 0.34;
 
@@ -103,7 +108,22 @@ export const introModule: AnimationModule = {
 
     const mode = controller.claim();
     const scale = mode === 'short' ? SHORT_SCALE : 1;
+
+    /** A cue position on the mode's clock. */
     const at = (cue: number): number => cue * scale;
+
+    /**
+     * A duration on the mode's clock.
+     *
+     * Scaling positions alone does not shorten a sequence — it only overlaps the
+     * tweens more, because each one still runs for its full length. The short mode
+     * has to compress BOTH, which is what makes it the same gesture played quickly
+     * rather than the same gesture started sooner.
+     *
+     * Floored at 0.12s (`DURATION.instant`): below that a fade stops reading as
+     * motion and starts reading as a flicker, which is worse than no sequence.
+     */
+    const dur = (duration: number): number => Math.max(duration * scale, DURATION.instant);
 
     const all = <T extends HTMLElement>(selector: string): T[] =>
       Array.from(root.querySelectorAll<T>(selector));
@@ -144,7 +164,7 @@ export const introModule: AnimationModule = {
         {
           opacity: 1,
           y: 0,
-          duration: DURATION.slow,
+          duration: dur(DURATION.slow),
           ease: EASE.reveal,
           stagger: STAGGER.tight,
         },
@@ -155,7 +175,7 @@ export const introModule: AnimationModule = {
     if (eyebrow.length > 0) {
       timeline.to(
         eyebrow,
-        { opacity: 1, duration: DURATION.slow, ease: EASE.reveal },
+        { opacity: 1, duration: dur(DURATION.slow), ease: EASE.reveal },
         at(CUE.eyebrow),
       );
     }
@@ -181,7 +201,7 @@ export const introModule: AnimationModule = {
           y: 0,
           yPercent: 0,
           opacity: 1,
-          duration: DURATION.deep,
+          duration: dur(DURATION.deep),
           ease: EASE.reveal,
           stagger: mode === 'short' ? STAGGER.tight : STAGGER.loose * 2,
         },
@@ -197,7 +217,7 @@ export const introModule: AnimationModule = {
     if (portal.length > 0) {
       timeline.to(
         portal,
-        { opacity: 1, y: 0, duration: DURATION.deep, ease: EASE.reveal },
+        { opacity: 1, y: 0, duration: dur(DURATION.deep), ease: EASE.reveal },
         at(CUE.portal),
       );
     }
@@ -210,7 +230,7 @@ export const introModule: AnimationModule = {
       if (elements.length === 0) continue;
       timeline.to(
         elements,
-        { opacity: 1, y: 0, duration: DURATION.slow, ease: EASE.reveal },
+        { opacity: 1, y: 0, duration: dur(DURATION.slow), ease: EASE.reveal },
         at(cueTime),
       );
     }
