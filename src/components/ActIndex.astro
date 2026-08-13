@@ -226,6 +226,25 @@ import { ACTS } from '../consts';
     }
   }
 
+  /*
+   * REDUCED TRANSPARENCY.
+   *
+   * A reader who has asked their system to stop blurring surfaces is asking for
+   * exactly what the unsupported-`backdrop-filter` path already provides
+   * elsewhere: an opaque surface instead of a translucent one. The sunken
+   * surface rather than `--color-surface`, so the backdrop still reads as a
+   * layer *behind* the panel rather than merging with it.
+   *
+   * The fade itself is untouched — this preference is about translucency, not
+   * about motion, and the two have separate settings for a reason.
+   */
+  @media (prefers-reduced-transparency: reduce) {
+    .act-index::backdrop {
+      background-color: var(--color-surface-sunken);
+      backdrop-filter: none;
+    }
+  }
+
   .act-index__inner {
     display: flex;
     flex-direction: column;
@@ -279,12 +298,19 @@ import { ACTS } from '../consts';
     letter-spacing: var(--tracking-meta);
     text-transform: uppercase;
     color: var(--color-text-muted);
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
   }
 
   .act-index__close:hover,
   .act-index__close:focus-visible {
     color: var(--color-text-strong);
+  }
+
+  .act-index__close:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   /*
@@ -322,6 +348,17 @@ import { ACTS } from '../consts';
     gap: var(--space-sm);
     padding-block: var(--space-md);
     color: var(--color-text);
+    transition: opacity var(--duration-fast) var(--ease-settle);
+  }
+
+  /*
+   * These rows are reached almost exclusively by thumb, so the press is the only
+   * feedback they can offer before the fragment navigation takes over. It dims
+   * the whole row rather than any one part of it: the row IS the target.
+   */
+  .act-index__link:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   .act-index__title {

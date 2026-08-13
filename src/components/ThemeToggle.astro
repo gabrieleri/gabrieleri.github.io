@@ -141,12 +141,21 @@
     border: 0;
     color: var(--color-text-muted);
     cursor: pointer;
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
   }
 
   .theme-toggle:hover,
   .theme-toggle:focus-visible {
     color: var(--color-text-strong);
+  }
+
+  /* The theme change itself is instantaneous, so the press is what tells the
+   * reader the control registered the tap at all. */
+  .theme-toggle:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   .theme-toggle__icon {

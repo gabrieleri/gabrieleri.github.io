@@ -134,6 +134,25 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
     transform: scaleY(1);
   }
 
+  /*
+   * PRESS — the same answer, committed.
+   *
+   * The row already replies to hover and focus with this edge, so a press does
+   * not get a second gesture of its own: the edge simply arrives immediately and
+   * at full accent strength. On touch that is the whole of the feedback between
+   * the tap and the page moving — the edge is already drawn there (see the
+   * `hover: none` block below), and the press is what takes it from the quiet
+   * rule colour to the accent.
+   *
+   * `background-color` is deliberately absent from the transition list above, so
+   * the colour commits on the same frame as the touch.
+   */
+  .register__link:active .register__edge {
+    transform: scaleY(1);
+    background-color: var(--color-ion);
+    transition-duration: var(--duration-instant);
+  }
+
   .register__index {
     grid-column: 1;
   }

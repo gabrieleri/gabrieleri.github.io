@@ -153,6 +153,19 @@ const isHome = currentPath === '/' || currentPath === '';
     }
   }
 
+  /*
+   * REDUCED TRANSPARENCY — the same answer as the unsupported case above, for
+   * the same reason: text scrolling under a blurred bar is exactly what this
+   * preference exists to stop. The treatment is reused rather than re-invented,
+   * so there is one solid masthead in the project and not two.
+   */
+  @media (prefers-reduced-transparency: reduce) {
+    .site-header.is-scrolled {
+      background-color: var(--color-surface);
+      backdrop-filter: none;
+    }
+  }
+
   .site-header__inner {
     display: flex;
     align-items: center;
@@ -180,12 +193,19 @@ const isHome = currentPath === '/' || currentPath === '';
     padding-inline: var(--space-2xs);
     margin-inline-start: calc(var(--space-2xs) * -1);
     color: var(--color-text);
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
   }
 
   .site-header__brand:hover,
   .site-header__brand:focus-visible {
     color: var(--color-text-strong);
+  }
+
+  .site-header__brand:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   /* The mark inherits `currentColor`, so it warms with the wordmark on hover
@@ -230,7 +250,9 @@ const isHome = currentPath === '/' || currentPath === '';
     letter-spacing: var(--tracking-wide);
     text-transform: uppercase;
     color: var(--color-text-muted);
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
   }
 
   .site-nav__link::after {
@@ -253,6 +275,13 @@ const isHome = currentPath === '/' || currentPath === '';
   .site-nav__link:hover::after,
   .site-nav__link:focus-visible::after {
     transform: scaleX(1);
+  }
+
+  /* The masthead controls share one press treatment, so a destination behaves
+   * the same whether it is reached from here or from the Act Index. */
+  .site-nav__link:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   /*
@@ -291,6 +320,14 @@ const isHome = currentPath === '/' || currentPath === '';
     letter-spacing: var(--tracking-meta);
     text-transform: uppercase;
     color: var(--color-text);
+    transition: opacity var(--duration-fast) var(--ease-settle);
+  }
+
+  /* This is the control that opens the index on a phone, so it is the most
+   * pressed thing on a small viewport and the one most in need of an answer. */
+  .act-index__trigger:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   .act-index__trigger-bars {
@@ -347,6 +384,26 @@ const isHome = currentPath === '/' || currentPath === '';
     :global(html:not(.js)) .site-nav__list {
       flex-wrap: wrap;
       gap: var(--space-sm) var(--space-md);
+    }
+
+    /*
+     * 44px TARGETS IN THE FALLBACK TOO.
+     *
+     * With script the destinations live in the Act Index, whose rows are already
+     * well past the comfort target. Without it this wrapped list IS the
+     * navigation, and it was the one place on the site asking for a ~38px tap
+     * while every other control had been taken to 44.
+     *
+     * The underline is pulled back up by exactly the padding that was added
+     * (`--space-xs` minus the `--space-2xs` it replaces), so the affordance
+     * stays where it sits everywhere else and only the hit area grows.
+     */
+    :global(html:not(.js)) .site-nav__link {
+      padding-block: var(--space-xs);
+    }
+
+    :global(html:not(.js)) .site-nav__link::after {
+      inset-block-end: var(--space-3xs);
     }
   }
 

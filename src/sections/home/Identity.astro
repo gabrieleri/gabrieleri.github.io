@@ -522,6 +522,29 @@ const lastLine = IDENTITY.wordmark.length - 1;
   }
 
   /*
+   * THE MOMENT MUST NEVER SWALLOW A FOCUS RING.
+   *
+   * At `--p: 0` this block is fully transparent — and the flagship title inside
+   * it is a real link, the seventh stop in the document's tab order, directly
+   * after the theme toggle. A keyboard reader tabbing out of the masthead
+   * therefore landed on an invisible target with an invisible ring, at the top
+   * of a page they had not scrolled yet.
+   *
+   * That is the one thing the rest of this project refuses to allow: the intro
+   * keeps the header out of its own sequence so nothing focusable is ever
+   * hidden (`modules/intro.ts`), and the masthead refuses to retract while it
+   * contains focus (`modules/header.ts`). This is the same rule, applied to the
+   * one composition that had been missed.
+   *
+   * `:focus-within` rather than a change to the moment: the scrubbed opening is
+   * untouched for a reader using a pointer, and resolves instantly for a reader
+   * using a keyboard. The two never meet.
+   */
+  .identity__flagship:focus-within {
+    opacity: 1;
+  }
+
+  /*
    * A 44px target. The title is display type at 24px and its own line box is
    * nowhere near that, so the padding is what makes it tappable — and the
    * negative block margin takes the padding back out of the composition, so the
@@ -540,12 +563,21 @@ const lastLine = IDENTITY.wordmark.length - 1;
     letter-spacing: -0.02em;
     text-transform: uppercase;
     color: var(--color-text-strong);
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
   }
 
   .identity__flagship-title:hover,
   .identity__flagship-title:focus-visible {
     color: var(--color-ion);
+  }
+
+  /* Snaps in, eases back out: the press is the reader's action and the release
+   * is the system's. See `--press-dim` in tokens.css. */
+  .identity__flagship-title:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   /* ── The facts ──────────────────────────────────────────────────────────── */

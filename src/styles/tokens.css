@@ -323,6 +323,26 @@
   --motion-scale-min: 0.96;
   --motion-scale-max: 1.04;
 
+  /*
+   * PRESSED STATE — the acknowledgement that belongs to touch-DOWN.
+   *
+   * Hover and focus are answered everywhere in this system; a press was not
+   * answered anywhere, which left touch — the one input mode with no hover to
+   * fall back on — with nothing at all between the finger landing and the page
+   * moving.
+   *
+   * It DIMS RATHER THAN MOVES, for two reasons. A press that displaces its own
+   * target fights the finger still resting on it, and a non-spatial signal is
+   * the one that survives the reduced-motion policy below intact: `opacity` is
+   * on the permitted transition list, so the acknowledgement is preserved for a
+   * reader who has asked for less movement rather than being collapsed with it.
+   *
+   * This is the one motion value with NO mirror in `animations/core/tokens.ts`,
+   * and deliberately so: a press has to answer before any script could be asked
+   * to, which makes it CSS's job by definition.
+   */
+  --press-dim: 0.65;
+
   /* ═══════════════════════════════════════════════════════════════════════════
    * 7. BORDERS · RADIUS · ELEVATION
    * The radius family is deliberately near-square: heavily rounded corners are

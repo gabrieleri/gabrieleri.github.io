@@ -126,7 +126,19 @@ function splitAtSign(value: string): [string, string] {
     gap: var(--space-3xs);
     padding-block: var(--space-md);
     color: var(--color-text);
-    transition: color var(--duration-fast) var(--ease-settle);
+    transition:
+      color var(--duration-fast) var(--ease-settle),
+      opacity var(--duration-fast) var(--ease-settle);
+  }
+
+  /*
+   * The row is the target — label, value and arrow are one link — so the press
+   * dims the row rather than any one part of it. The arrow's hover nudge is left
+   * alone: a press should not add a second thing moving under the finger.
+   */
+  .exit__link:active {
+    opacity: var(--press-dim);
+    transition-duration: var(--duration-instant);
   }
 
   @media (min-width: 34rem) {
