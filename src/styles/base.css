@@ -317,11 +317,29 @@ html.is-intro [data-intro='line'] {
  * is present and interactive from the first frame — a returning visitor should
  * never have to wait to reach the navigation, and nothing focusable is ever
  * invisible.
+ *
+ * ONE OWNER PER PROPERTY, AND FOR THIS WINDOW THE OWNER IS GSAP.
+ *
+ * These are the only elements the opening sequence tweens that ALSO carry a
+ * pressed state, and a pressed state needs `opacity` in its transition list.
+ * That put two systems on one property for the length of the sequence: the
+ * module wrote an opacity every frame and the stylesheet re-transitioned each
+ * value it wrote, so the rendered fade trailed the authored timing by up to the
+ * press release duration.
+ *
+ * Suspending the transitions here rather than dropping the press state is what
+ * keeps both intact. The window is exactly the window in which the module owns
+ * these elements — `is-intro-full` is stamped pre-paint and stripped by the same
+ * `release()` that hands the inline properties back (see `modules/intro.ts`), so
+ * the press transition becomes available again on the frame the sequence ends,
+ * and it is never suspended at all in the short sequence, where the header is
+ * interactive from the start and is never tweened.
  */
 html.is-intro-full [data-intro='header'] {
   opacity: 0;
   transform: translate3d(0, 8px, 0);
   will-change: opacity, transform;
+  transition-property: none;
 }
 
 html.is-intro [data-intro][data-intro-done] {
