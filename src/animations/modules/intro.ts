@@ -143,12 +143,47 @@ export const introModule: AnimationModule = {
      */
     const touched = [...lines, ...headers, ...eyebrow, ...role, ...note, ...portal, ...cue];
 
+    /**
+     * THE INLINE STYLES ARE THE SEQUENCE'S TOOL, NOT ITS LEGACY.
+     *
+     * `sweep()` below finishes by writing `opacity: 1` inline on every
+     * `[data-intro]` element, which is correct while the sequence is landing and
+     * wrong the moment it has landed: an inline declaration outranks the
+     * stylesheet, so those elements stayed permanently pinned by a value the
+     * intro no longer had any business owning.
+     *
+     * That is not merely untidy. It silently defeated the pressed states in
+     * `Header.astro` — a `:active { opacity: … }` rule cannot win against an
+     * inline opacity — so the masthead brand and the Act Index trigger, the most
+     * pressed control on a phone, gave no press feedback on the homepage while
+     * the same controls answered correctly on every other page, where no intro
+     * runs. A property that two systems both believe they own is a property
+     * neither of them controls.
+     *
+     * ORDER IS THE WHOLE TRICK, and it is the order `modules/reveal.ts` recovery
+     * already uses: release the contract FIRST so the `.is-intro` from-state
+     * rules stop matching, and only then hand the properties back. Reversed,
+     * this would return the elements to a rule that hides them.
+     *
+     * The list is exactly what this module writes — opacity and the transform
+     * behind `y`/`yPercent`, plus the promotion hint defensively — and never
+     * `all`, which would take authored inline styles this module never set.
+     */
+    const handBack = (): void => {
+      const owned = all<HTMLElement>('[data-intro]');
+      if (owned.length === 0) return;
+      gsap.set(owned, { clearProps: 'opacity,transform,willChange' });
+    };
+
     const timeline = gsap.timeline({
       onComplete: () => {
         markDone(touched);
         // Hand the from-states back to the arming script so the classes come off
         // <html> and no stale `.is-intro` rule can affect a later state change.
         controller.release();
+        // ...and only now, with nothing in the cascade wanting these hidden, hand
+        // the inline properties back too.
+        handBack();
       },
     });
 
@@ -280,10 +315,17 @@ export const introModule: AnimationModule = {
        * for the same reason — clearing the inline style is only safe once
        * nothing in the cascade wants the element hidden, and this teardown may
        * run at any moment.
+       *
+       * `handBack()` then removes that inline residue, and it is safe in exactly
+       * the same window: `release()` has already stripped the arming classes, so
+       * the elements are visible on their own terms rather than on the sweep's.
+       * The sweep stays as the belt to this brace — if anything ever prevented
+       * the classes coming off, the explicit values are still there to be read.
        */
       controller.release();
       markDone(touched);
       sweep();
+      handBack();
     };
   },
 };
