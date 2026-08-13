@@ -21,10 +21,11 @@
  * is the honest version and it is the point.
  *
  * DEFAULT STATE IS ASSEMBLED
- * Nothing here is hidden in CSS. The `.sls--armed` class that establishes the
- * from-states is added by script and only when motion is permitted, so a
- * scripting failure, a reduced-motion preference or a missing GSAP chunk all
- * leave a complete, legible figure. See `animations/modules/depth.ts`.
+ * Nothing here is hidden in CSS. The from-states are established from script, by
+ * `animations/modules/depth.ts`, only when motion is permitted and only while
+ * the container is still held hidden by its own `[data-reveal]` — so a scripting
+ * failure, a reduced-motion preference or a missing GSAP chunk all leave a
+ * complete, legible figure, and nothing is ever taken apart in view of a reader.
  */
 import { STRATA } from '../consts';
 ---

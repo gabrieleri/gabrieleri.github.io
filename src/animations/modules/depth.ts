@@ -85,6 +85,36 @@ export const depthModule: AnimationModule = {
      */
     if (svg.getClientRects().length === 0) return;
 
+    /*
+     * THE START STATE IS ARMED INSIDE THE REVEAL'S HIDDEN WINDOW, OR NOT AT ALL.
+     *
+     * Establishing a from-state means taking a complete, legible diagram apart.
+     * That is only ever acceptable while nobody can see it happen — and there is
+     * already exactly one such window on this page: the container carries
+     * `[data-reveal]`, so `base.css` holds it at `opacity: 0` from before first
+     * paint until its reveal tween runs. This module's setup lands inside that
+     * window, which is why the reader sees the sequence begin rather than the
+     * figure collapse.
+     *
+     * If that window is not open — the bundle arrived after the inline watchdog
+     * released the contract, or the modules were rebuilt by a matchMedia change
+     * after the reveal had already finished — then the figure on screen is the
+     * complete one and the honest answer is to leave it alone. Arming it here
+     * would be the "visible snap from completed to initial" this guard exists to
+     * prevent, and the act loses nothing by it: the figure is an explanation that
+     * is already true when it is still.
+     */
+    const container = svg.closest('[data-reveal]');
+
+    /** True while the reveal contract is still armed and can still complete. */
+    const revealArmed = (): boolean =>
+      document.documentElement.classList.contains('is-revealing');
+
+    const containerHidden = (): boolean =>
+      !!container && Number.parseFloat(getComputedStyle(container).opacity) < 0.01;
+
+    if (!container || !revealArmed() || !containerHidden()) return;
+
     /** Observers and listeners this setup owns, all released in the teardown. */
     const cleanups: (() => void)[] = [];
 
@@ -114,14 +144,37 @@ export const depthModule: AnimationModule = {
      * They are deliberately NOT in the stylesheet: a from-state in CSS is a
      * promise that something will undo it, and this figure makes no such
      * promise — it is complete without this module.
+     *
+     * `immediateRender` IS THE WHOLE POINT OF THIS BLOCK, AND IT IS NOT A
+     * DEFAULT. A zero-duration tween placed at position 0 of a PAUSED timeline
+     * does not render when it is added; it waits for the playhead. Left to that
+     * default, every state below stayed unset from page load until the sequence
+     * started, so the container revealed a figure whose rules were drawn, whose
+     * labels, captions, ticks, spurs and nodes were all present and whose trace
+     * was complete — the finished explanation, minus the unit rects that the
+     * `fromTo` phases happen to render early. The reader saw the answer, then
+     * saw it swept away at time 0, and only then saw it assemble.
+     *
+     * Rendering the start state at build time closes that gap: the composition
+     * the container reveals IS the composition the sequence begins from, so the
+     * only transition left is the intended one. The seed is included here rather
+     * than left to Phase A's `fromTo` for the same reason — a start state that
+     * depends on which tweens happen to render early is not a start state.
      */
+    const armStartState = { immediateRender: true } as const;
+
     timeline
-      .set([...surfaceUnits, ...logicUnits, ...systemUnits], { opacity: 0 })
-      .set([...labels, ...captions], { opacity: 0 })
-      .set(rules, { scaleX: 0 })
-      .set([...link, ...ticks, ...spurs, ...nodes], { opacity: 0 })
-      .set(trace, { strokeDasharray: TRACE_LENGTH, strokeDashoffset: TRACE_LENGTH })
-      .set(pulse, { opacity: 0, y: 0 });
+      .set(seed, { opacity: 1, ...armStartState })
+      .set([...surfaceUnits, ...logicUnits, ...systemUnits], { opacity: 0, ...armStartState })
+      .set([...labels, ...captions], { opacity: 0, ...armStartState })
+      .set(rules, { scaleX: 0, ...armStartState })
+      .set([...link, ...ticks, ...spurs, ...nodes], { opacity: 0, ...armStartState })
+      .set(trace, {
+        strokeDasharray: TRACE_LENGTH,
+        strokeDashoffset: TRACE_LENGTH,
+        ...armStartState,
+      })
+      .set(pulse, { opacity: 0, y: 0, ...armStartState });
 
     /* ── PHASE A · DECOMPOSITION ──────────────────────────────────────────
      * The coherent product separates. The three Surface units start converged
@@ -281,13 +334,9 @@ export const depthModule: AnimationModule = {
      * the exact signal for "the container has arrived". The coupling is through
      * that attribute and through the `is-revealing` class on <html> ONLY — this
      * module imports nothing from the reveal module, which is what keeps the two
-     * independent.
+     * independent. `container` and `revealArmed` are established above, where the
+     * same contract decides whether the start state may be armed at all.
      */
-    const container = svg.closest('[data-reveal]');
-
-    /** True while the reveal contract is still armed and can still complete. */
-    const revealArmed = (): boolean =>
-      document.documentElement.classList.contains('is-revealing');
 
     /** Set by the first of `play`/`settle`/teardown to win. Keeps both idempotent. */
     let resolved = false;
@@ -301,11 +350,11 @@ export const depthModule: AnimationModule = {
     /*
      * THE RECOVERY PATH.
      *
-     * The from-states above are established with `fromTo()`, which renders its
-     * from-value immediately — so by the time this module is waiting for anything,
-     * the figure is ALREADY decomposed and largely invisible. A paused timeline
-     * waiting on a signal that will never arrive is therefore not visually
-     * harmless: it is a permanently half-drawn explanation.
+     * The start state above is rendered at build time — so by the time this
+     * module is waiting for anything, the figure is ALREADY decomposed and
+     * largely invisible. A paused timeline waiting on a signal that will never
+     * arrive is therefore not visually harmless: it is a permanently half-drawn
+     * explanation.
      *
      * That is what this covers. If the reveal contract is released without ever
      * completing — the inline watchdog in BaseLayout stripped `is-revealing`
@@ -325,10 +374,9 @@ export const depthModule: AnimationModule = {
     };
 
     const start = (): void => {
-      // Nothing to wait for: no container, it has already arrived, or this
-      // browser cannot tell us when it does.
+      // Nothing to wait for: the container has already arrived, or this browser
+      // cannot tell us when it does.
       if (
-        !container ||
         container.hasAttribute('data-reveal-done') ||
         typeof MutationObserver === 'undefined'
       ) {
