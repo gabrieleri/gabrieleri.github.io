@@ -1,0 +1,207 @@
+<figure class="exploded" data-exploded-system>
+  <div class="exploded__header">
+    <span class="eyebrow">System diagram</span>
+    <button class="exploded__switch" type="button" aria-pressed="true" data-exploded-toggle hidden>
+      <span class="exploded__indicator" aria-hidden="true"></span>
+      Exploded view
+    </button>
+  </div>
+
+  <svg class="exploded__drawing" viewBox="0 0 640 390" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="fyp-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+        <path class="exploded__grid" d="M 24 0 H 0 V 24" fill="none" />
+      </pattern>
+      <g id="fyp-device">
+        <rect class="exploded__side" x="1" y="7" width="160" height="96" rx="9" />
+        <rect class="exploded__plate" x="0" y="0" width="160" height="96" rx="9" />
+        <rect class="exploded__screen" x="9" y="9" width="142" height="78" rx="5" />
+        <path class="exploded__detail" d="M 10 24 H 150 M 20 17 H 41 M 130 17 H 139" />
+      </g>
+    </defs>
+
+    <rect x="1" y="1" width="638" height="388" fill="url(#fyp-grid)" />
+    <path class="exploded__guide" d="M 320 22 V 372 M 91 318 L 574 118 M 83 165 L 485 382" />
+    <path class="exploded__detail" d="M 28 45 H 48 M 38 35 V 55 M 592 339 H 612 M 602 329 V 349" />
+
+    <g class="exploded__base">
+      <path class="exploded__side" d="M 136 291 348 203 501 281 V 300 L 290 382 136 307 Z" />
+      <path class="exploded__detail" d="M 290 363 V 382 M 136 299 L 290 373 501 291" />
+      <path class="exploded__plate" d="M 136 291 348 203 501 281 290 363 Z" />
+      <path class="exploded__screen" d="M 169 292 347 218 467 281 290 350 Z" />
+      <path class="exploded__detail" d="M 198 291 235 276 255 286 M 367 264 399 251 M 360 281 392 296 423 283 M 227 311 255 300 M 318 303 340 314 363 306" />
+      <path class="exploded__side" d="M 261 277 323 251 370 275 V 284 L 308 309 261 286 Z" />
+      <path class="exploded__chip" d="M 261 277 323 251 370 275 308 300 Z" />
+      <path class="exploded__signal" d="M 303 278 320 271 333 278 316 285 Z" />
+    </g>
+
+    <g class="exploded__traces">
+      <path class="exploded__trace" pathLength="1" d="M 232 181 V 278 L 278 291" />
+      <path class="exploded__trace" pathLength="1" d="M 412 242 V 280 L 355 297" />
+      <circle class="exploded__signal" cx="278" cy="291" r="3.5" />
+      <circle class="exploded__signal" cx="355" cy="297" r="3.5" />
+    </g>
+
+    <g class="exploded__callouts">
+      <path class="exploded__guide" d="M 64 108 H 139 L 194 134 M 480 156 H 549 M 468 319 L 498 348 H 578" />
+      <text x="64" y="99">Management app</text>
+      <text x="490" y="146">User app</text>
+      <text x="499" y="340">Firebase</text>
+    </g>
+
+    <g class="exploded__device exploded__device--user">
+      <g transform="matrix(.82,-.34,.68,.38,272,283)">
+        <use href="#fyp-device" />
+        <path class="exploded__interface" d="M 20 33 H 140 V 53 H 20 Z M 20 61 H 76 V 77 H 20 Z M 84 61 H 140 V 77 H 84 Z" />
+        <path class="exploded__detail" d="M 29 42 H 68 M 29 69 H 52 M 93 69 H 121" />
+      </g>
+    </g>
+
+    <g class="exploded__device exploded__device--management">
+      <g transform="matrix(.82,-.34,.68,.38,169,244)">
+        <use href="#fyp-device" />
+        <path class="exploded__interface" d="M 20 33 H 48 V 77 H 20 Z M 57 33 H 140 V 77 H 57 Z" />
+        <path class="exploded__detail" d="M 27 43 H 40 M 27 52 H 40 M 27 61 H 40 M 65 44 H 133 M 65 55 H 133 M 65 66 H 133 M 105 40 V 71" />
+      </g>
+    </g>
+  </svg>
+
+  <figcaption class="exploded__caption">
+    <ul class="exploded__key">
+      <li><span>Management app</span><small>Flutter</small></li>
+      <li><span>User app</span><small>Flutter</small></li>
+      <li><span>Shared backend</span><small>Firebase</small></li>
+    </ul>
+  </figcaption>
+</figure>
+
+<style>
+  .exploded {
+    --separation: 1;
+    --management-lift: clamp(0, calc(var(--separation) / .77), 1);
+    --user-lift: clamp(0, calc((var(--separation) - .14) / .66), 1);
+    --signal-progress: clamp(0, calc((var(--separation) - .38) / .45), 1);
+    margin: 0;
+    min-inline-size: 0;
+    border: var(--border-hairline) solid var(--color-rule);
+    background: var(--color-surface-figure);
+  }
+
+  .exploded__header {
+    display: flex;
+    min-block-size: 3.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-sm);
+    padding: var(--space-2xs) var(--space-sm);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
+  }
+
+  .exploded__switch:not([hidden]) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-block-size: 48px;
+    padding-inline: var(--space-xs);
+    border: var(--border-hairline) solid var(--color-rule-ui);
+    color: var(--color-text-strong);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  .exploded__indicator {
+    inline-size: .65rem;
+    block-size: .65rem;
+    border: var(--border-hairline) solid currentColor;
+  }
+
+  .exploded__switch:hover,
+  .exploded__switch[aria-pressed='true'] .exploded__indicator {
+    color: var(--color-ion);
+  }
+
+  .exploded__switch[aria-pressed='true'] .exploded__indicator {
+    background: currentColor;
+  }
+
+  .exploded__drawing {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    color: var(--color-text-muted);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+
+  .exploded__grid { stroke: var(--color-rule); opacity: .48; }
+  .exploded__guide { fill: none; stroke: var(--color-rule-ui); stroke-dasharray: 2 7; opacity: .42; }
+  .exploded__side { fill: var(--color-surface-sunken); stroke: currentColor; }
+  .exploded__plate { fill: var(--color-surface-raised); stroke: currentColor; }
+  .exploded__screen { fill: var(--color-surface-alt); stroke: var(--color-rule-ui); }
+  .exploded__detail { fill: none; stroke: var(--color-rule-ui); }
+  .exploded__chip { fill: var(--color-surface-raised); stroke: var(--color-ion); }
+  .exploded__signal { fill: var(--color-ion); }
+  .exploded__trace {
+    fill: none;
+    stroke: var(--color-ion);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--signal-progress));
+  }
+  .exploded__interface { fill: none; stroke: var(--color-ion); }
+
+  .exploded__device--management {
+    transform: translate(calc(-22px * var(--management-lift)), calc(-117px * var(--management-lift)));
+  }
+
+  .exploded__device--user {
+    transform: translate(calc(35px * var(--user-lift)), calc(-74px * var(--user-lift)));
+  }
+
+  .exploded__traces { opacity: var(--signal-progress); }
+
+  .exploded__callouts {
+    fill: currentColor;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    opacity: clamp(0, calc((var(--separation) - .55) * 2.25), 1);
+  }
+
+  .exploded[data-manual] .exploded__device {
+    transition: transform var(--duration-base) var(--ease-settle);
+  }
+
+  .exploded[data-manual] :is(.exploded__traces, .exploded__callouts) {
+    transition: opacity var(--duration-fast) var(--ease-settle);
+  }
+
+  .exploded[data-manual] .exploded__trace {
+    transition: stroke-dashoffset var(--duration-slow) var(--ease-transform);
+  }
+
+  @media (max-width: 39.99rem) {
+    .exploded__callouts { display: none; }
+  }
+
+  .exploded__caption {
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+    padding: var(--space-sm);
+  }
+
+  .exploded__key {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2xs);
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-strong);
+    font-size: var(--text-sm);
+    line-height: 1.25;
+  }
+
+  .exploded__key small {
+    display: block;
+    margin-block-start: var(--space-2xs);
+    color: var(--color-text-muted);
+  }
+</style>

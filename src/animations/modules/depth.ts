@@ -47,11 +47,11 @@ import type { AnimationModule, MotionEnv } from '../core/types';
 /** Phase start times, in seconds. See the table in the file comment. */
 const PHASE = {
   decompose: 0,
-  surface: 0.35,
-  logic: 0.7,
-  system: 1.1,
-  trace: 1.55,
-  pulse: 2.6,
+  surface: 0.28,
+  logic: 0.54,
+  system: 0.84,
+  trace: 1.23,
+  pulse: 2.18,
 } as const;
 
 /** The trace's travel, in user units — matches the y span in SlsFigure.astro. */
@@ -283,6 +283,12 @@ export const depthModule: AnimationModule = {
     nodes.forEach((node, index) => {
       const arrival = PHASE.trace + traceDuration * ((index + 0.5) / nodes.length);
       timeline.to(node, { opacity: 1, duration: DURATION.base }, arrival);
+      timeline.fromTo(node, { scale: 0.55, transformOrigin: '50% 50%' }, {
+        scale: 1,
+        duration: DURATION.slow,
+        ease: EASE.reveal,
+        immediateRender: false,
+      }, arrival);
       if (spurs[index]) {
         timeline.to(spurs[index], { opacity: 1, duration: DURATION.base }, arrival + 0.08);
       }

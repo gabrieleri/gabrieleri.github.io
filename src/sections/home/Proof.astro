@@ -44,7 +44,12 @@ const act = ACTS.find((entry) => entry.id === 'work')!;
 
             <span class="register__index index-numeral">{entry.index}</span>
 
-            <h3 class="display-project register__title">{entry.title}</h3>
+            <h3
+              class="display-project register__title"
+              data-project-title={entry.href === '/work/fantayoupong' ? '' : undefined}
+            >
+              {entry.title}
+            </h3>
 
             <span class="register__meta">
               <span class="status" data-state={entry.status}>

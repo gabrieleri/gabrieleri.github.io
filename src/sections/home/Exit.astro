@@ -92,6 +92,7 @@ function splitAtSign(value: string): [string, string] {
   <p class="signature" data-reveal data-signature>
     <span class="signature__word">{SITE.shortName}</span>
     <span class="signature__rail" aria-hidden="true">
+      <span class="signature__trail" data-signature-trail></span>
       <span class="signature__charge" data-signature-charge></span>
     </span>
     <span class="signature__word signature__word--resolved" data-signature-resolve>
@@ -283,17 +284,23 @@ function splitAtSign(value: string): [string, string] {
    * The travelling charge. Hidden by default and only ever made visible by the
    * module, so it can never be left stranded mid-rail by a failed animation.
    */
+  .signature__trail,
   .signature__charge {
     position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    inline-size: 3rem;
+    inset: 0;
     opacity: 0;
+  }
+
+  .signature__trail {
+    transform-origin: left center;
+    background: var(--color-rule-ion);
+  }
+
+  .signature__charge {
     background: linear-gradient(
       90deg,
-      transparent,
-      var(--color-ion),
-      transparent
+      transparent 85%,
+      var(--color-ion)
     );
   }
 </style>

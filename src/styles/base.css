@@ -415,8 +415,22 @@ html.is-intro [data-intro][data-intro-done] {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
   html {
     scroll-behavior: smooth;
+    view-transition-name: none;
+  }
+
+  [data-project-title] {
+    view-transition-name: fantayoupong-title;
+  }
+
+  ::view-transition-group(fantayoupong-title) {
+    animation-duration: 260ms;
+    animation-timing-function: var(--ease-settle);
   }
 }
 

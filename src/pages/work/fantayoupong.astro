@@ -24,6 +24,7 @@
  * than an introduction.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ExplodedSystem from '../../components/ExplodedSystem.astro';
 import { FLAGSHIP_FACTS, SITE } from '../../consts';
 
 const title = 'FantaYouPong';
@@ -40,7 +41,7 @@ const CHAPTERS = [
     id: 'overview',
     index: '01',
     heading: 'Overview',
-    body: 'What the platform is and the shape of the system: a management application and a user-facing application sharing one backend, shipped to Android and iOS from a single Flutter codebase.',
+    body: 'FantaYouPong is a fantasy-sport platform with a management app and a separate app for participants. Both are built with Flutter for Android and iOS.',
   },
   {
     id: 'role',
@@ -52,19 +53,19 @@ const CHAPTERS = [
     id: 'architecture',
     index: '03',
     heading: 'Architecture',
-    body: 'Flutter clients against Firebase: Cloud Firestore for data, Cloud Functions for server-side logic, Cloud Storage for media, with authorisation expressed as security rules rather than enforced in the client.',
+    body: 'Both Flutter apps use the same Firebase backend. Cloud Firestore stores data, Cloud Functions runs server-side logic, and Cloud Storage holds media. Firestore and Storage security rules enforce access.',
   },
   {
     id: 'challenges',
     index: '04',
     heading: 'Engineering challenges',
-    body: 'The problems worth writing about are the ones where the data model and the interface constrained each other — where a query that reads cleanly forces an index, and an index forces a shape on the screen above it.',
+    body: 'Firestore query design links the data model to the interface. Composite indexes are maintained alongside the queries that require them.',
   },
   {
     id: 'outcome',
     index: '05',
     heading: 'Outcome',
-    body: 'Where the platform stands, and what comes next.',
+    body: 'The management and user-facing apps shipped on Android and iOS with a shared Firebase backend.',
   },
 ] as const;
 
@@ -81,34 +82,31 @@ const CHAPTERS = [
   <article class="case">
     {/* ── Header ─────────────────────────────────────────────────────────── */}
     <header class="case__header">
-      <div class="wrap">
-        <p class="case__back">
-          <a class="link" href="/#work">Selected work</a>
-        </p>
-
-        <p class="eyebrow case__eyebrow">
-          <span class="case__eyebrow-index">01</span>
-          <span class="case__eyebrow-dash" aria-hidden="true">—</span>
-          <span>Case study</span>
-        </p>
-
-        <h1 class="display-act case__title">{title}</h1>
-
-        <p class="lead case__lead">
-          A fantasy-sport platform built as two Flutter applications on a shared
-          Firebase backend.
-        </p>
-
-        <dl class="case__facts">
-          {
-            FLAGSHIP_FACTS.map((fact) => (
-              <div class="case__fact">
-                <dt class="eyebrow">{fact.term}</dt>
-                <dd class="case__fact-value">{fact.value}</dd>
-              </div>
-            ))
-          }
-        </dl>
+      <div class="wrap case__hero" data-exploded-hero>
+        <div class="case__intro">
+          <p class="case__back">
+            <a class="link" href="/#work">Selected work</a>
+          </p>
+          <p class="eyebrow">Case study</p>
+          <h1 class="display-act case__title" data-project-title>{title}</h1>
+          <p class="lead case__lead">
+            Two Flutter apps for a fantasy-sport platform, with a shared Firebase backend.
+          </p>
+          <dl class="case__facts">
+            {
+              FLAGSHIP_FACTS.map((fact) => (
+                <div class="case__fact">
+                  <dt class="eyebrow">{fact.term}</dt>
+                  <dd class="case__fact-value">{fact.value}</dd>
+                </div>
+              ))
+            }
+          </dl>
+          <a class="case__architecture-link" href="#architecture">
+            Explore the architecture <span aria-hidden="true">↓</span>
+          </a>
+        </div>
+        <ExplodedSystem />
       </div>
     </header>
 
@@ -173,18 +171,43 @@ const CHAPTERS = [
 
 <style>
   .case__header {
-    padding-block: var(--space-2xl) var(--space-xl);
+    padding-block: var(--space-xl) var(--space-2xl);
   }
 
-  .case__back {
+  .case__hero {
+    display: grid;
+    gap: var(--space-xl);
+    align-items: center;
+  }
+
+  .case__intro {
+    container-type: inline-size;
+  }
+
+  .case__back a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 48px;
+    margin-block-end: var(--space-md);
     font-size: var(--text-sm);
   }
 
-  .case__eyebrow {
+  .case__architecture-link {
     display: flex;
-    align-items: baseline;
-    gap: var(--space-2xs);
-    margin-block-start: var(--space-2xl);
+    inline-size: fit-content;
+    align-items: center;
+    gap: var(--space-xs);
+    min-block-size: 48px;
+    margin-block-start: var(--space-lg);
+    padding-inline: var(--space-sm);
+    border: var(--border-hairline) solid var(--color-rule-ui);
+    color: var(--color-ion);
+    font-size: var(--text-sm);
+    transition: background-color var(--duration-fast) var(--ease-settle);
+  }
+
+  .case__architecture-link:hover {
+    background-color: var(--color-surface-raised);
   }
 
   .case__eyebrow-index {
@@ -192,12 +215,11 @@ const CHAPTERS = [
     font-variant-numeric: tabular-nums;
   }
 
-  .case__eyebrow-dash {
-    color: var(--color-text-ghost);
-  }
-
   .case__title {
     margin-block: var(--space-sm) var(--space-md);
+    font-size: clamp(2rem, 13cqi, 4.65rem);
+    text-transform: none;
+    white-space: nowrap;
   }
 
   .case__lead {
@@ -207,11 +229,12 @@ const CHAPTERS = [
   /* ── Facts ────────────────────────────────────────────────────────────── */
 
   .case__facts {
-    margin-block-start: var(--space-2xl);
-    padding-block-start: var(--space-lg);
+    margin-block-start: var(--space-lg);
+    padding-block-start: var(--space-sm);
     border-block-start: var(--border-hairline) solid var(--color-rule);
     display: grid;
-    gap: var(--space-lg);
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+    gap: var(--space-sm);
   }
 
   .case__fact-value {
@@ -221,9 +244,9 @@ const CHAPTERS = [
     color: var(--color-text);
   }
 
-  @media (min-width: 40rem) {
-    .case__facts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  @media (min-width: 64rem) {
+    .case__hero {
+      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
     }
   }
 
@@ -245,6 +268,7 @@ const CHAPTERS = [
   .case__contents-link {
     display: flex;
     align-items: baseline;
+    min-block-size: 48px;
     gap: var(--space-sm);
     padding-block: var(--space-xs);
     font-size: var(--text-sm);

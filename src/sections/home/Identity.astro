@@ -20,8 +20,7 @@
  *
  * ONE PROGRESS VARIABLE
  * Every property in the moment is a function of `--p` (0 → 1), so the whole
- * thing can be scrubbed, paused, screenshotted at any state, and driven by a
- * pinned ScrollTrigger or by nothing at all.
+ * composition can follow the scroll without pinning the page.
  *
  *     p     state
  *     0.00  identity at full strength; aperture quiet
@@ -30,23 +29,8 @@
  *     0.80  aperture widest, mark at 28% — GAR has admitted the project
  *     1.00  settled; releases into the register
  *
- * THE FROM-STATE IS `--p: 0.82`, NOT `0`
- * The resting value in CSS is the OPEN composition — the state the animation is
- * aiming at, authored as a still. `--p: 0` is applied only inside the exact
- * capability gate where the scrubbed version can actually run. So:
- *
- *   • no JavaScript      → the aperture is open and the flagship is readable
- *   • reduced motion     → same, with no scrub
- *   • touch / small      → same; the plate is a still, re-stacked for one column
- *   • desktop + pointer  → starts closed and opens as the reader scrolls
- *
- * AND `--p: 0` IS NOT AN EMPTY STATE.
- * The plate carries the flagship's own facts at every value of `--p`. What the
- * moment changes is the frame assembling, the mark yielding and the project's
- * name resolving — not whether there is anything there to look at.
- *
- * This is the same inversion as the reveal contract: content is visible by
- * default, and motion is what hides it — never the other way round.
+ * The CSS resting state shows the open plate. The desktop animation takes
+ * ownership of progress only once the animation module is running.
  */
 import GarMark from '../../components/GarMark.astro';
 import { FLAGSHIP, FLAGSHIP_FACTS, IDENTITY } from '../../consts';
@@ -353,6 +337,7 @@ const lastLine = IDENTITY.wordmark.length - 1;
   .identity__portal {
     position: relative;
     inline-size: 100%;
+    --p: 0.82;
 
     /* Sizing tokens the inner composition reads. Overridden per breakpoint. */
     --portal-mark-size: clamp(5rem, 22vw, 8rem);
@@ -425,6 +410,19 @@ const lastLine = IDENTITY.wordmark.length - 1;
     box-shadow: inset 0 0 var(--plate-glow, 40px) var(--plate-glow-spread, -24px)
       var(--color-ion);
     opacity: calc(var(--p) * 0.45);
+    opacity: clamp(0, calc(0.52 - abs(var(--p) - 0.56) * 1.15), 0.52);
+  }
+
+  @media (min-width: 64rem) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .identity__plate::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(110deg, transparent 39%, var(--color-rule-ion) 50%, transparent 61%);
+      transform: translateX(calc((var(--p) - 0.52) * 240%));
+      opacity: clamp(0, calc(0.45 - abs(var(--p) - 0.51) * 1.5), 0.45);
+    }
   }
 
   /*
@@ -513,33 +511,10 @@ const lastLine = IDENTITY.wordmark.length - 1;
     padding-inline-start: var(--space-sm);
     border-inline-start: var(--border-heavy) solid var(--color-rule-ion);
 
-    /*
-     * Resolves across the middle of the moment: nothing until p ≈ 0.3, fully
-     * present by p ≈ 0.6. `clamp()` on a unitless number keeps the expression
-     * readable and saves a second variable.
-     */
-    opacity: clamp(0, calc((var(--p) - 0.3) / 0.3), 1);
+    opacity: clamp(0.9, calc(var(--p) + 0.48), 1);
   }
 
-  /*
-   * THE MOMENT MUST NEVER SWALLOW A FOCUS RING.
-   *
-   * At `--p: 0` this block is fully transparent — and the flagship title inside
-   * it is a real link, the seventh stop in the document's tab order, directly
-   * after the theme toggle. A keyboard reader tabbing out of the masthead
-   * therefore landed on an invisible target with an invisible ring, at the top
-   * of a page they had not scrolled yet.
-   *
-   * That is the one thing the rest of this project refuses to allow: the intro
-   * keeps the header out of its own sequence so nothing focusable is ever
-   * hidden (`modules/intro.ts`), and the masthead refuses to retract while it
-   * contains focus (`modules/header.ts`). This is the same rule, applied to the
-   * one composition that had been missed.
-   *
-   * `:focus-within` rather than a change to the moment: the scrubbed opening is
-   * untouched for a reader using a pointer, and resolves instantly for a reader
-   * using a keyboard. The two never meet.
-   */
+  /* The focused project link is always at full contrast while the plate moves. */
   .identity__flagship:focus-within {
     opacity: 1;
   }
@@ -716,23 +691,4 @@ const lastLine = IDENTITY.wordmark.length - 1;
     }
   }
 
-  /* ── The capability gate ────────────────────────────────────────────────── */
-
-  /*
-   * The ONLY place `--p` starts closed. Every condition here is a real
-   * requirement of the scrubbed version:
-   *
-   *   .js                       something exists to scrub it back open
-   *   min-width: 64rem          there are two columns for the moment to happen in
-   *   pointer: fine + hover     a pinned scrub on a touch device fights the
-   *                             reader's own scrolling
-   *   no-preference             it is motion, and it is the loudest motion here
-   *
-   * Miss any one of them and the composition is simply the open state.
-   */
-  @media (min-width: 64rem) and (pointer: fine) and (hover: hover) and (prefers-reduced-motion: no-preference) {
-    :global(html.js) .identity__portal {
-      --p: 0;
-    }
-  }
 </style>

@@ -38,7 +38,7 @@ Consequences, all intentional:
 | `prefers-reduced-motion: reduce` | Same, with no layout jump. |
 | JS present, motion allowed | Elements start hidden with no flash, because the class is applied pre-paint. |
 
-The same inversion governs every sequence, not just reveals. The aperture in the identity act rests **open** and is only closed by a CSS rule scoped to the exact capability gate where the scrubbed version can run. The exit signature rests **resolved**. The system figure rests **assembled**. In each case the state that carries the meaning is the state you get when everything fails.
+The identity aperture rests **open**, and the desktop scroll animation takes ownership only after it has loaded. The exit signature rests **resolved**. The home system figure rests **assembled**, and the case study shows its labelled exploded diagram in the static build.
 
 This is the rule to check any new work against: *if this module never runs, is the page still complete?*
 

@@ -66,11 +66,11 @@ let consumed = false;
 const CUE = {
   header: 0.0,
   eyebrow: 0.08,
-  line: 0.18,
-  role: 0.46,
-  note: 0.56,
-  portal: 0.42,
-  cue: 0.72,
+  line: 0.1,
+  role: 0.34,
+  note: 0.42,
+  portal: 0.31,
+  cue: 0.5,
 } as const;
 
 /**
@@ -172,7 +172,7 @@ export const introModule: AnimationModule = {
     const handBack = (): void => {
       const owned = all<HTMLElement>('[data-intro]');
       if (owned.length === 0) return;
-      gsap.set(owned, { clearProps: 'opacity,transform,willChange' });
+      gsap.set(owned, { clearProps: 'opacity,transform,transformOrigin,willChange' });
     };
 
     const timeline = gsap.timeline({
@@ -230,15 +230,19 @@ export const introModule: AnimationModule = {
      * initial transform was authored.
      */
     if (lines.length > 0) {
+      if (mode === 'full') {
+        timeline.set(lines, { skewY: -3, transformOrigin: 'left bottom' }, at(CUE.line));
+      }
       timeline.to(
         lines,
         {
           y: 0,
           yPercent: 0,
+          skewY: 0,
           opacity: 1,
           duration: dur(DURATION.deep),
           ease: EASE.reveal,
-          stagger: mode === 'short' ? STAGGER.tight : STAGGER.loose * 2,
+          stagger: mode === 'short' ? STAGGER.tight : STAGGER.loose,
         },
         at(CUE.line),
       );
