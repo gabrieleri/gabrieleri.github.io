@@ -36,7 +36,8 @@
     </g>
 
     <g class="exploded__traces">
-      <path class="exploded__trace" d="M 232 181 V 278 L 278 291 M 412 242 V 280 L 355 297" />
+      <path class="exploded__trace" pathLength="1" d="M 232 181 V 278 L 278 291" />
+      <path class="exploded__trace" pathLength="1" d="M 412 242 V 280 L 355 297" />
       <circle class="exploded__signal" cx="278" cy="291" r="3.5" />
       <circle class="exploded__signal" cx="355" cy="297" r="3.5" />
     </g>
@@ -77,6 +78,9 @@
 <style>
   .exploded {
     --separation: 1;
+    --management-lift: clamp(0, calc(var(--separation) / .77), 1);
+    --user-lift: clamp(0, calc((var(--separation) - .14) / .66), 1);
+    --signal-progress: clamp(0, calc((var(--separation) - .38) / .45), 1);
     margin: 0;
     min-inline-size: 0;
     border: var(--border-hairline) solid var(--color-rule);
@@ -138,18 +142,23 @@
   .exploded__detail { fill: none; stroke: var(--color-rule-ui); }
   .exploded__chip { fill: var(--color-surface-raised); stroke: var(--color-ion); }
   .exploded__signal { fill: var(--color-ion); }
-  .exploded__trace { fill: none; stroke: var(--color-ion); stroke-dasharray: 4 5; }
+  .exploded__trace {
+    fill: none;
+    stroke: var(--color-ion);
+    stroke-dasharray: 1;
+    stroke-dashoffset: calc(1 - var(--signal-progress));
+  }
   .exploded__interface { fill: none; stroke: var(--color-ion); }
 
   .exploded__device--management {
-    transform: translate(calc(-22px * var(--separation)), calc(-117px * var(--separation)));
+    transform: translate(calc(-22px * var(--management-lift)), calc(-117px * var(--management-lift)));
   }
 
   .exploded__device--user {
-    transform: translate(calc(35px * var(--separation)), calc(-74px * var(--separation)));
+    transform: translate(calc(35px * var(--user-lift)), calc(-74px * var(--user-lift)));
   }
 
-  .exploded__traces { opacity: var(--separation); }
+  .exploded__traces { opacity: var(--signal-progress); }
 
   .exploded__callouts {
     fill: currentColor;
@@ -164,6 +173,10 @@
 
   .exploded[data-manual] :is(.exploded__traces, .exploded__callouts) {
     transition: opacity var(--duration-fast) var(--ease-settle);
+  }
+
+  .exploded[data-manual] .exploded__trace {
+    transition: stroke-dashoffset var(--duration-slow) var(--ease-transform);
   }
 
   @media (max-width: 39.99rem) {

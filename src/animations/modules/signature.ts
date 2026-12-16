@@ -31,10 +31,12 @@ export const signatureModule: AnimationModule = {
   setup({ gsap, ScrollTrigger, root }: MotionEnv) {
     const signature = root.querySelector<HTMLElement>('[data-signature]');
     const charge = root.querySelector<HTMLElement>('[data-signature-charge]');
+    const trail = root.querySelector<HTMLElement>('[data-signature-trail]');
     const resolve = root.querySelector<HTMLElement>('[data-signature-resolve]');
-    if (!signature || !charge || !resolve) return;
+    if (!signature || !charge || !trail || !resolve) return;
 
     const timeline = gsap.timeline({ paused: true });
+    const sweep = DURATION.cinematic;
 
     timeline
       /*
@@ -44,18 +46,20 @@ export const signatureModule: AnimationModule = {
        */
       .set(resolve, { color: 'var(--color-text-meta)' })
       .set(charge, { opacity: 0, xPercent: -100 })
+      .set(trail, { opacity: 0.68, scaleX: 0 })
 
       // The charge crosses the rail once.
       .to(charge, { opacity: 1, duration: DURATION.base, ease: EASE.reveal })
       .to(
         charge,
         {
-          xPercent: 1000,
-          duration: DURATION.cinematic * 1.4,
+          xPercent: 0,
+          duration: sweep,
           ease: EASE.transform,
         },
         0,
       )
+      .to(trail, { scaleX: 1, duration: sweep, ease: EASE.transform }, 0)
 
       /*
        * The word warms as the charge reaches it, not after. The overlap is what
@@ -65,9 +69,9 @@ export const signatureModule: AnimationModule = {
       .to(
         resolve,
         { color: 'var(--color-ion)', duration: DURATION.deep, ease: EASE.settle },
-        DURATION.cinematic * 0.9,
+        sweep - DURATION.fast,
       )
-      .to(charge, { opacity: 0, duration: DURATION.slow, ease: EASE.exit }, '>-0.3');
+      .to([charge, trail], { opacity: 0, duration: DURATION.slow, ease: EASE.exit }, sweep);
 
     const trigger = ScrollTrigger.create({
       trigger: signature,
@@ -85,7 +89,7 @@ export const signatureModule: AnimationModule = {
        * lands on accent-coloured text and an invisible charge, which is exactly
        * where the sequence was going.
        */
-      gsap.set([charge, resolve], { clearProps: 'all' });
+      gsap.set([charge, trail, resolve], { clearProps: 'opacity,transform,color' });
     };
   },
 };

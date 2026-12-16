@@ -7,7 +7,7 @@ export const explodedSystemModule: AnimationModule = {
   selector,
   requires: [],
 
-  setup({ root, ScrollTrigger, conditions }) {
+  setup({ root, gsap, conditions }) {
     const figure = root.querySelector<HTMLElement>(selector);
     const toggle = figure?.querySelector<HTMLButtonElement>('[data-exploded-toggle]');
     const hero = figure?.closest<HTMLElement>('[data-exploded-hero]');
@@ -21,16 +21,23 @@ export const explodedSystemModule: AnimationModule = {
       }
     };
 
-    let scroll: ReturnType<typeof ScrollTrigger.create> | undefined;
+    let scroll: import('gsap/ScrollTrigger').ScrollTrigger | undefined;
     if (conditions.isDesktop && conditions.motionOk && !figure.hasAttribute('data-manual')) {
-      scroll = ScrollTrigger.create({
-        trigger: hero,
-        start: 'top top',
-        end: '+=220',
-        onUpdate: ({ progress }) => setSeparation(progress),
-        onRefresh: ({ progress }) => setSeparation(progress),
+      const progress = { value: 0 };
+      const animation = gsap.to(progress, {
+        value: 1,
+        ease: 'none',
+        onUpdate: () => setSeparation(progress.value),
+        scrollTrigger: {
+          trigger: hero,
+          start: 'top top+=64',
+          end: '+=245',
+          scrub: 0.25,
+        },
       });
-      setSeparation(scroll.progress);
+      scroll = animation.scrollTrigger;
+      animation.progress(scroll?.progress ?? 0);
+      setSeparation(progress.value);
     } else {
       setSeparation(figure.dataset.manual === 'assembled' ? 0 : 1);
     }
