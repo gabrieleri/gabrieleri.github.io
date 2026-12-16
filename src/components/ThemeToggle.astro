@@ -48,7 +48,7 @@
       <path d="M13.6 10.2A5.9 5.9 0 0 1 5.8 2.4a5.9 5.9 0 1 0 7.8 7.8Z" />
     </svg>
   </span>
-  <span class="visually-hidden" data-theme-toggle-label>Switch to dark theme</span>
+  <span class="visually-hidden">Dark theme</span>
 </button>
 
 <script>
@@ -62,10 +62,9 @@
   const STORAGE_KEY = 'gar-theme';
 
   const toggle = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-  const label = document.querySelector<HTMLElement>('[data-theme-toggle-label]');
   const root = document.documentElement;
 
-  if (toggle && label) {
+  if (toggle) {
     // Inert markup until this point, so no-JS visitors never see a control that
     // does nothing.
     toggle.hidden = false;
@@ -82,10 +81,6 @@
     const sync = (): void => {
       const dark = effectiveTheme() === 'dark';
       toggle.setAttribute('aria-pressed', String(dark));
-      // The name describes the action, not the state: a button announced as
-      // "dark theme" tells a screen-reader user nothing about what pressing it
-      // will do.
-      label.textContent = dark ? 'Switch to light theme' : 'Switch to dark theme';
       // Keep the browser UI (form controls, scrollbars, the address bar on
       // mobile) in step with the page.
       const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');

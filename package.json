@@ -13,6 +13,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "test:smoke": "playwright test",
     "icons": "node tools/build-icons.mjs",
     "astro": "astro"
   },
@@ -20,11 +21,12 @@
     "@astrojs/sitemap": "^3.7.3",
     "@fontsource-variable/archivo": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "astro": "^7.2.0",
+    "astro": "^7.5.2",
     "gsap": "^3.15.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@playwright/test": "^1.66.0",
     "typescript": "^6.0.3"
   }
 }

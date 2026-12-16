@@ -32,8 +32,6 @@ export default defineConfig({
   ],
 
   image: {
-    // The GAR monogram is the only raster brand asset. AVIF/WebP variants are
-    // generated at build time by Astro's built-in sharp pipeline.
     responsiveStyles: true,
   },
 

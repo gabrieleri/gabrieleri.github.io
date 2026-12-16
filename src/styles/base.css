@@ -192,276 +192,68 @@ body {
   border: 0;
 }
 
-/* ═════════════════════════════════════════════════════════════════════════════
- * THE MOTION CONTRACT
- *
- * This is the most important block in the stylesheet. Read before adding any
- * animation.
- *
- * Rule: **content is fully visible by default.** An element marked
- * `[data-reveal]` renders at its final opacity and position in plain CSS. It is
- * only hidden when BOTH of the following are true:
- *
- *   1. `<html>` carries `.js`, stamped by an inline <head> script that runs
- *      before first paint (see BaseLayout.astro), and
- *   2. the user has not requested reduced motion.
- *
- * `.js` is the project's single "JavaScript is available" flag. It also gates the
- * mobile Act Index disclosure, for the same reason: never show a collapsed state
- * that only script can expand.
- *
- * The from-state is armed by `.is-revealing`, a second class stamped by the same
- * pre-paint script, exactly as the intro contract below is armed by `.is-intro`.
- * That script also owns a watchdog which strips the class again if the reveal
- * module never claims it, so the hidden state can never outlive the code meant
- * to undo it.
- *
- * Consequences, all intentional:
- *   • No JavaScript          → everything is readable. Nothing to un-hide.
- *   • JS fails to load       → `.is-revealing` is never stamped. Readable.
- *   • GSAP chunk 404s        → the inline watchdog in BaseLayout strips
- *                              `.is-revealing` after 3s. Readable.
- *   • reveal module throws   → same watchdog, same 3s. Readable.
- *   • prefers-reduced-motion → readable, with no layout jump.
- *   • JS present + motion OK → elements start hidden with no flash of
- *                              content, because the class is applied
- *                              pre-paint, and the reveal module claims the
- *                              contract before the watchdog fires.
- *
- * Never invert this by hiding elements unconditionally and revealing them in JS.
- * ═════════════════════════════════════════════════════════════════════════════ */
-
-.js.is-revealing [data-reveal] {
-  opacity: 0;
+.action:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2xs);
+  min-block-size: 48px;
+  padding-inline: var(--space-xs);
+  border: var(--border-hairline) solid var(--color-rule-ui);
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-settle),
+    color var(--duration-fast) var(--ease-settle);
 }
 
-/*
- * The compositor hint exists only for the length of the tween: `reveal.ts` sets
- * `data-reveal-active` in `onStart` and removes it in `onComplete`. Declaring it
- * up front would promote every reveal on the page at first paint, most of them
- * thousands of pixels below the fold and many of them never animated at all.
- */
-.js.is-revealing [data-reveal][data-reveal-active] {
-  will-change: opacity, transform;
+.action:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-ion);
 }
 
-.js.is-revealing [data-reveal='rise'] {
-  transform: translate3d(0, var(--motion-rise), 0);
+.action--primary:not([hidden]) {
+  color: var(--color-on-ion);
+  background: var(--color-ion-fill);
+  border-color: var(--color-ion-fill);
 }
 
-.js.is-revealing [data-reveal='rise-lg'] {
-  transform: translate3d(0, var(--motion-rise-lg), 0);
+.action--primary:hover {
+  background: var(--color-ion-peak);
+  color: var(--color-on-ion);
 }
 
-/* Locks background scroll while the mobile Act Index covers the viewport. */
-.has-open-index {
-  overflow: hidden;
-}
-
-/* ═════════════════════════════════════════════════════════════════════════════
- * THE INTRO CONTRACT
- *
- * The same rule as `[data-reveal]`, with one extra condition and one extra
- * safeguard.
- *
- * `[data-reveal]` is hidden whenever `.js` is present, because *something* will
- * always bring it back: the reveal module, its own safety net, or a matchMedia
- * revert. The intro is different — it is a one-shot opening sequence, it hides
- * the single most important content on the site (the h1), and it must not run at
- * all on a repeat visit. So it is armed by its own class rather than by `.js`:
- *
- *   .is-intro        an opening sequence is armed; hero content starts hidden
- *   .is-intro-full   ...the complete sequence
- *   .is-intro-short  ...the abbreviated one, ~450ms
- *
- * Those classes are stamped pre-paint by the inline script in BaseLayout, which
- * also owns a watchdog that strips them again if nothing has claimed the intro
- * within a few seconds. That script is inline and unbundled, so it cannot 404 —
- * which means the hidden state can never outlive the thing meant to undo it,
- * even if the GSAP chunk fails to load entirely.
- *
- * Under reduced motion the classes are never stamped, so none of this matches
- * and the hero renders exactly as it would with no JavaScript at all.
- *
- * MARKUP CONTRACT
- *
- *   <p data-intro>            fade only
- *   <p data-intro="rise">     fade + rise
- *   <span data-intro="line">  slides up from inside an overflow-clipped parent
- *   <a  data-intro="header">  header entrance; full sequence only
- * ═════════════════════════════════════════════════════════════════════════════ */
-
-html.is-intro [data-intro]:not([data-intro='header']) {
-  opacity: 0;
-  will-change: opacity, transform;
-}
-
-html.is-intro [data-intro='rise'] {
-  transform: translate3d(0, var(--motion-rise), 0);
-}
-
-/*
- * 112% rather than 100%. The clipping parent carries extra block padding so the
- * display face's ascenders and descenders are not shaved, and the sliding line
- * has to clear that padding as well as its own height. A percentage resolves
- * against the sliding element's own box, so this stays correct when the line
- * wraps onto a second row on a narrow viewport — where a fixed `em` distance
- * would only move it down by one line and leave the rest showing.
- */
-html.is-intro [data-intro='line'] {
-  transform: translate3d(0, 112%, 0);
-}
-
-/*
- * The header animates in only during the full sequence. In the short sequence it
- * is present and interactive from the first frame — a returning visitor should
- * never have to wait to reach the navigation, and nothing focusable is ever
- * invisible.
- *
- * ONE OWNER PER PROPERTY, AND FOR THIS WINDOW THE OWNER IS GSAP.
- *
- * These are the only elements the opening sequence tweens that ALSO carry a
- * pressed state, and a pressed state needs `opacity` in its transition list.
- * That put two systems on one property for the length of the sequence: the
- * module wrote an opacity every frame and the stylesheet re-transitioned each
- * value it wrote, so the rendered fade trailed the authored timing by up to the
- * press release duration.
- *
- * Suspending the transitions here rather than dropping the press state is what
- * keeps both intact. The window is exactly the window in which the module owns
- * these elements — `is-intro-full` is stamped pre-paint and stripped by the same
- * `release()` that hands the inline properties back (see `modules/intro.ts`), so
- * the press transition becomes available again on the frame the sequence ends,
- * and it is never suspended at all in the short sequence, where the header is
- * interactive from the start and is never tweened.
- */
-html.is-intro-full [data-intro='header'] {
-  opacity: 0;
-  transform: translate3d(0, 8px, 0);
-  will-change: opacity, transform;
-  transition-property: none;
-}
-
-html.is-intro [data-intro][data-intro-done] {
-  will-change: auto;
-}
-
-/* ═════════════════════════════════════════════════════════════════════════════
- * REDUCED MOTION
- *
- * Three layers of defence:
- *   • the token floor in tokens.css collapses every duration and travel token;
- *   • the rules here undo every from-state declared above;
- *   • on the JS side, gsap.matchMedia() only builds timelines under
- *     `(prefers-reduced-motion: no-preference)`.
- *
- * Motion is REDUCED, not stripped: opacity and colour transitions are
- * vestibular-safe and are kept near-instant rather than killed, so the interface
- * still confirms interaction. Anything that translates, scales or loops stops.
- *
- * The mechanism matters: transitions are restricted by PROPERTY, not
- * collapsed by duration. Killing `transition-duration` globally is the
- * boilerplate version of this rule and it takes the colour feedback with it.
- * ═════════════════════════════════════════════════════════════════════════════ */
+.has-open-index { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-  .js.is-revealing [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
-
-  /*
-   * Belt and braces. The intro classes are not stamped under reduced motion in
-   * the first place, so this should never match — but if the preference is
-   * enabled *after* load, the media query flips while the classes are still on
-   * <html>, and the hero must become visible in that same frame rather than
-   * waiting for the matchMedia revert.
-   */
-  html.is-intro [data-intro] {
-    opacity: 1 !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
-
-  .field::after {
-    animation: none;
-    opacity: 0.8;
-  }
-
-  *,
-  *::before,
-  *::after {
-    /* Loops and keyframed motion stop outright. */
-    animation-duration: 0.01ms !important;
+  .field::after { animation: none; opacity: .8; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
-
-    /*
-     * Transitions are RESTRICTED, not killed. Only properties that cannot move
-     * anything survive, at a duration short enough to read as immediate feedback
-     * rather than as animation. Everything that translates, scales or rotates is
-     * simply not in the list, so it changes instantly.
-     */
-    transition-property: opacity, color, background-color, border-color,
-      text-decoration-color, fill, stroke, box-shadow !important;
-    transition-duration: 120ms !important;
-
-    scroll-behavior: auto !important;
-  }
-
-  html {
+    transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
+  @view-transition { navigation: auto; }
+  html { scroll-behavior: smooth; view-transition-name: none; }
 
-  html {
-    scroll-behavior: smooth;
-    view-transition-name: none;
-  }
-
-  [data-project-title] {
+  html.project-swap [data-project-title],
+  .case__title[data-project-title] {
     view-transition-name: fantayoupong-title;
   }
 
   ::view-transition-group(fantayoupong-title) {
-    animation-duration: 260ms;
+    animation-duration: var(--duration-fast);
     animation-timing-function: var(--ease-settle);
   }
 }
 
-/*
- * Fragment navigation must clear the sticky header. This is `scroll-padding` on
- * the scroll container in reset.css, NOT `scroll-margin` on the targets — doing
- * both would offset every anchor twice.
- */
-
-/* ═════════════════════════════════════════════════════════════════════════════
- * PRINT
- * ═════════════════════════════════════════════════════════════════════════════ */
-
 @media print {
-  .js.is-revealing [data-reveal],
-  html.is-intro [data-intro] {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .site-header,
-  .skip-link,
-  .field,
-  .act-index,
-  .theme-toggle,
-  .site-footer__meta {
+  .site-header, .skip-link, .field, .site-menu, .site-footer__meta {
     display: none !important;
   }
-
-  body {
-    background: #fff;
-    color: #000;
-  }
+  body { background: white; color: black; }
 }

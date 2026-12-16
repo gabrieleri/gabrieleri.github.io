@@ -1,11 +1,24 @@
-<figure class="exploded" data-exploded-system>
-  <div class="exploded__header">
-    <span class="eyebrow">System diagram</span>
-    <button class="exploded__switch" type="button" aria-pressed="true" data-exploded-toggle hidden>
-      <span class="exploded__indicator" aria-hidden="true"></span>
-      Exploded view
-    </button>
-  </div>
+---
+const views = [
+  { id: 'product', title: 'Product', body: 'The Flutter game app is for participants. A separate management app supports operations. Both connect to the same Firebase backend.' },
+  { id: 'flow', title: 'Data flow', body: 'The participant app submits a lineup through a callable Cloud Function. The interface uses the server-confirmed result. The matchday scorecard reads the Firestore lineup snapshot frozen at the deadline.' },
+  { id: 'decision', title: 'Trade-off', body: 'Holding edits during a save costs a brief pause and keeps the editor aligned with what the server actually stored. The regression test covers that boundary.' },
+] as const;
+---
+
+<figure class="exploded" aria-labelledby="system-diagram-caption">
+  <figcaption class="exploded__header" id="system-diagram-caption">
+    <span class="eyebrow">Interactive system diagram</span>
+  </figcaption>
+  <fieldset class="exploded__views">
+    <legend class="visually-hidden">System diagram view</legend>
+    {views.map((view) => (
+      <label class="exploded__view">
+        <input class="visually-hidden" type="radio" name="system-view" value={view.id} checked={view.id === 'product'} />
+        <span>{view.title}</span>
+      </label>
+    ))}
+  </fieldset>
 
   <svg class="exploded__drawing" viewBox="0 0 640 390" aria-hidden="true" focusable="false">
     <defs>
@@ -66,13 +79,19 @@
     </g>
   </svg>
 
-  <figcaption class="exploded__caption">
+  <div class="exploded__caption">
     <ul class="exploded__key">
       <li><span>Management app</span><small>Flutter</small></li>
       <li><span>User app</span><small>Flutter</small></li>
       <li><span>Shared backend</span><small>Firebase</small></li>
     </ul>
-  </figcaption>
+    {views.map((view) => (
+      <p class="exploded__explanation" data-system-view={view.id}>
+        <strong>{view.title}.</strong> {view.body}
+        {view.id === 'decision' && <a class="link" href="#decision"> Read the decision.</a>}
+      </p>
+    ))}
+  </div>
 </figure>
 
 <style>
@@ -81,7 +100,8 @@
     --management-lift: clamp(0, calc(var(--separation) / .77), 1);
     --user-lift: clamp(0, calc((var(--separation) - .14) / .66), 1);
     --signal-progress: clamp(0, calc((var(--separation) - .38) / .45), 1);
-    margin: 0;
+    margin: var(--space-md) auto 0;
+    max-inline-size: 41rem;
     min-inline-size: 0;
     border: var(--border-hairline) solid var(--color-rule);
     background: var(--color-surface-figure);
@@ -89,7 +109,7 @@
 
   .exploded__header {
     display: flex;
-    min-block-size: 3.75rem;
+    min-block-size: 2.75rem;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -98,31 +118,49 @@
     border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
-  .exploded__switch:not([hidden]) {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    min-block-size: 48px;
-    padding-inline: var(--space-xs);
-    border: var(--border-hairline) solid var(--color-rule-ui);
-    color: var(--color-text-strong);
-    font-size: var(--text-sm);
-    cursor: pointer;
-  }
-
-  .exploded__indicator {
-    inline-size: .65rem;
-    block-size: .65rem;
-    border: var(--border-hairline) solid currentColor;
-  }
-
-  .exploded__switch:hover,
-  .exploded__switch[aria-pressed='true'] .exploded__indicator {
-    color: var(--color-ion);
-  }
-
-  .exploded__switch[aria-pressed='true'] .exploded__indicator {
-    background: currentColor;
+  .exploded__views { display: none; }
+  @supports selector(:has(input:checked)) {
+    .exploded__views {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2xs);
+      padding: var(--space-2xs) var(--space-sm);
+      margin: 0;
+      border: 0;
+      border-block-end: var(--border-hairline) solid var(--color-rule);
+    }
+    .exploded__view span {
+      display: grid;
+      place-items: center;
+      min-block-size: 48px;
+      padding-inline: var(--space-xs);
+      border: var(--border-hairline) solid transparent;
+      font-size: var(--text-sm);
+      cursor: pointer;
+    }
+    .exploded__view input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      overflow: hidden;
+    }
+    .exploded__view input:checked + span {
+      color: var(--color-ion);
+      border-color: var(--color-rule-ui);
+      font-weight: var(--weight-bold);
+    }
+    .exploded__view input:focus-visible + span {
+      outline: var(--border-heavy) solid var(--color-focus);
+      outline-offset: 2px;
+    }
+    .exploded:has(input[value='product']:checked) { --separation: .31; }
+    .exploded:has(input[value='decision']:checked) { --separation: .82; }
+    .exploded:has(input[value='product']:checked) .exploded__explanation:not([data-system-view='product']),
+    .exploded:has(input[value='flow']:checked) .exploded__explanation:not([data-system-view='flow']),
+    .exploded:has(input[value='decision']:checked) .exploded__explanation:not([data-system-view='decision']) {
+      display: none;
+    }
   }
 
   .exploded__drawing {
@@ -167,15 +205,15 @@
     opacity: clamp(0, calc((var(--separation) - .55) * 2.25), 1);
   }
 
-  .exploded[data-manual] .exploded__device {
+  .exploded__device {
     transition: transform var(--duration-base) var(--ease-settle);
   }
 
-  .exploded[data-manual] :is(.exploded__traces, .exploded__callouts) {
+  :is(.exploded__traces, .exploded__callouts) {
     transition: opacity var(--duration-fast) var(--ease-settle);
   }
 
-  .exploded[data-manual] .exploded__trace {
+  .exploded__trace {
     transition: stroke-dashoffset var(--duration-slow) var(--ease-transform);
   }
 
@@ -203,5 +241,14 @@
     display: block;
     margin-block-start: var(--space-2xs);
     color: var(--color-text-muted);
+  }
+
+  .exploded__explanation {
+    margin-block-start: var(--space-sm);
+    padding-block-start: var(--space-xs);
+    border-block-start: var(--border-hairline) solid var(--color-rule);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    max-inline-size: 60ch;
   }
 </style>

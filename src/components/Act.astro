@@ -47,7 +47,7 @@ const headingId = `${act.id}-title`;
       landmark.
     */}
     <div class="spine__rail">
-      <p class="eyebrow act__marker" data-reveal>
+      <p class="eyebrow act__marker" aria-hidden="true">
         <span class="act__marker-index">{act.index}</span>
         <span class="act__marker-dash" aria-hidden="true">—</span>
         <span>{act.label}</span>
@@ -55,7 +55,7 @@ const headingId = `${act.id}-title`;
     </div>
 
     <div class="act__content">
-      <h2 class="display-act" id={headingId} data-reveal="rise">{act.title}</h2>
+      <h2 class="display-act" id={headingId}>{act.title}</h2>
       <slot />
     </div>
   </div>

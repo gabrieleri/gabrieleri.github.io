@@ -1,99 +1,37 @@
 ---
-/**
- * SITE HEADER
- * ───────────────────────────────────────────────────────────────────────────
- * The masthead: monogram + wordmark home link, primary navigation, the theme
- * control, and the Act Index trigger on small viewports.
- *
- * PROGRESSIVE ENHANCEMENT
- * The navigation list is plain markup, fully usable with no JavaScript — below
- * the inline breakpoint it simply wraps beneath the masthead. The Act Index
- * trigger is `hidden` in the markup and is only revealed once `<html>` carries
- * `.js` AND the dialog script has run, at which point the wrapped list is
- * collapsed away in favour of the index. Nothing is ever hidden from a visitor
- * who lacks the script that would reveal it.
- *
- * CURRENT DESTINATION
- * `aria-current` on the navigation is written by `animations/modules/act-spy.ts`
- * from real scroll position, and uses the value `location` rather than `page`:
- * these are positions within the current document, not separate pages. On a case
- * study, no in-page link is current and the module does not run at all.
- *
- * SCROLL BEHAVIOUR
- * The header is `sticky`, not `fixed`. Sticky keeps it in flow, so it cannot
- * overlap the first act's content and no compensating top padding is needed
- * anywhere. Its condensed appearance past the first scroll step is owned by
- * `animations/modules/header.ts` via one class; if that module never runs, the
- * header is simply always in its settled state.
- */
 import { NAV_LINKS, SITE } from '../consts';
 import GarMark from './GarMark.astro';
 import ThemeToggle from './ThemeToggle.astro';
 
-const currentPath = Astro.url.pathname;
-const isHome = currentPath === '/' || currentPath === '';
+const isHome = Astro.url.pathname === '/';
 ---
 
 <header class="site-header" data-site-header>
   <div class="wrap site-header__inner">
-    {/*
-      No `aria-label` override on this link. An override would replace the
-      accessible name with a string that omits the visible text, and WCAG 2.5.3
-      (Label in Name) requires the visible label to be contained in the
-      accessible name — otherwise a speech-input user reading "GAR" aloud cannot
-      activate it. Naming the link from its own content keeps the two in step.
-
-      `data-intro="header"` is the receiving end of the opening sequence's
-      handoff. It resolves to a from-state only on the homepage, and only for the
-      full sequence; everywhere else it matches nothing.
-    */}
-    <a
-      class="site-header__brand"
-      href="/"
-      aria-current={isHome ? 'page' : undefined}
-      data-intro="header"
-      data-header-brand
-    >
-      <GarMark size="1.7rem" class="site-header__mark" />
-      <span class="site-header__word">{SITE.shortName}</span>
-      <span class="visually-hidden">— {SITE.name}, home</span>
+    <a class="site-header__brand" href="/" aria-current={isHome ? 'page' : undefined}>
+      <GarMark size="1.7rem" />
+      <span>{SITE.shortName}</span>
+      <span class="visually-hidden"> — {SITE.name}, home</span>
     </a>
-
+    <nav class="site-nav" aria-label="Primary">
+      <ul>
+        {NAV_LINKS.map((link) => (
+          <li><a href={link.href} data-nav-link={link.id}>{link.label}</a></li>
+        ))}
+      </ul>
+    </nav>
     <div class="site-header__controls">
-      <nav class="site-nav" aria-label="Primary" data-intro="header">
-        <ul class="site-nav__list">
-          {
-            NAV_LINKS.map((link) => (
-              <li class="site-nav__item">
-                <a class="site-nav__link" href={link.href} data-nav-link={link.id}>
-                  {link.label}
-                </a>
-              </li>
-            ))
-          }
-        </ul>
-      </nav>
-
       <ThemeToggle />
-
-      {/*
-        Revealed by ActIndex's own script, and only if `showModal` exists. The
-        two facts are deliberately coupled: the trigger appears exactly when the
-        thing it triggers is known to work.
-      */}
       <button
-        class="act-index__trigger"
+        class="site-header__menu"
         type="button"
         aria-expanded="false"
+        aria-controls="site-menu"
         data-act-index-trigger
-        data-intro="header"
         hidden
       >
-        <span class="act-index__trigger-bars" aria-hidden="true">
-          <i></i><i></i><i></i>
-        </span>
-        <span aria-hidden="true">Index</span>
-        <span class="visually-hidden">Open section index</span>
+        <span class="site-header__bars" aria-hidden="true"></span>
+        Menu
       </button>
     </div>
   </div>
@@ -104,313 +42,69 @@ const isHome = currentPath === '/' || currentPath === '';
     position: sticky;
     inset-block-start: 0;
     z-index: var(--z-header);
-
-    display: flex;
-    align-items: center;
-    min-block-size: var(--header-height);
-
-    border-block-end: var(--border-hairline) solid transparent;
-    transition:
-      transform var(--duration-base) var(--ease-settle),
-      background-color var(--duration-base) var(--ease-settle),
-      border-color var(--duration-base) var(--ease-settle);
-  }
-
-  /*
-   * Retracted while scrolling down, applied by animations/modules/header.ts.
-   * This gives a small screen its full height back and is a layout affordance
-   * rather than an effect — which is why the module that drives it runs even
-   * under reduced motion, and why the transition above is what gets neutralised
-   * for those readers rather than the behaviour itself.
-   *
-   * The module refuses to apply this class while the header contains focus or
-   * while the Act Index is open, so it can never hide a control someone is
-   * using.
-   */
-  .site-header.is-hidden {
-    transform: translate3d(0, -100%, 0);
-  }
-
-  /*
-   * At the very top of the page the header is transparent and rule-less, so the
-   * identity act opens as one uninterrupted field. It materialises once the page
-   * has scrolled — the class is applied by animations/modules/header.ts.
-   */
-  .site-header.is-scrolled {
-    background-color: color-mix(in srgb, var(--color-surface) 82%, transparent);
-    backdrop-filter: blur(10px) saturate(1.1);
-    border-block-end-color: var(--color-rule);
-  }
-
-  /*
-   * `backdrop-filter` is a progressive nicety. Where it is unsupported the
-   * translucent background would let text show through, so the fallback is a
-   * solid surface rather than a transparent one.
-   */
-  @supports not (backdrop-filter: blur(10px)) {
-    .site-header.is-scrolled {
-      background-color: var(--color-surface);
-    }
-  }
-
-  /*
-   * REDUCED TRANSPARENCY — the same answer as the unsupported case above, for
-   * the same reason: text scrolling under a blurred bar is exactly what this
-   * preference exists to stop. The treatment is reused rather than re-invented,
-   * so there is one solid masthead in the project and not two.
-   */
-  @media (prefers-reduced-transparency: reduce) {
-    .site-header.is-scrolled {
-      background-color: var(--color-surface);
-      backdrop-filter: none;
-    }
+    padding-block-start: env(safe-area-inset-top);
+    background: var(--color-surface);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
   }
 
   .site-header__inner {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
-    inline-size: 100%;
-    max-inline-size: calc(var(--layout-max) + 2 * var(--layout-gutter));
+    min-block-size: var(--header-height);
+    gap: var(--space-sm);
   }
 
-  /* ── Brand ──────────────────────────────────────────────────────────────── */
+  .site-header__brand,
+  .site-header__controls,
+  .site-header__menu:not([hidden]),
+  .site-nav ul,
+  .site-nav a {
+    display: flex;
+    align-items: center;
+  }
 
-  /*
-   * `min-block-size: 44px` and a negative inline margin. The brand's own line box
-   * is 27px tall — a 27px target in the corner of a phone screen, and the one
-   * control every visitor reaches for first. The padding buys the target back
-   * without moving the mark: the negative margin cancels the inline padding, so
-   * the monogram still sits on the gutter.
-   */
   .site-header__brand {
-    display: inline-flex;
-    align-items: center;
+    min-block-size: 48px;
     gap: var(--space-2xs);
-    flex: none;
-    min-block-size: 44px;
-    padding-inline: var(--space-2xs);
-    margin-inline-start: calc(var(--space-2xs) * -1);
-    color: var(--color-text);
-    transition:
-      color var(--duration-fast) var(--ease-settle),
-      opacity var(--duration-fast) var(--ease-settle);
-  }
-
-  .site-header__brand:hover,
-  .site-header__brand:focus-visible {
+    font-weight: var(--weight-bold);
     color: var(--color-text-strong);
   }
 
-  .site-header__brand:active {
-    opacity: var(--press-dim);
-    transition-duration: var(--duration-instant);
-  }
+  .site-nav { margin-inline-start: auto; }
+  .site-nav ul { gap: var(--space-md); }
 
-  /* The mark inherits `currentColor`, so it warms with the wordmark on hover
-   * rather than needing its own state. */
-  .site-header__mark {
-    color: inherit;
-  }
-
-  .site-header__word {
-    font-family: var(--font-display);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-display);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
-    line-height: var(--leading-none);
-  }
-
-  /* ── Controls ───────────────────────────────────────────────────────────── */
-
-  .site-header__controls {
-    display: flex;
-    align-items: center;
-    gap: var(--space-md);
-  }
-
-  .site-nav__list {
-    display: flex;
-    align-items: center;
-    gap: var(--space-lg);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .site-nav__link {
+  .site-nav a,
+  .site-header__menu:not([hidden]) {
     position: relative;
-    display: inline-block;
-    padding-block: var(--space-2xs);
-
-    font-size: var(--text-sm);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
+    min-block-size: 48px;
+    min-inline-size: 48px;
+    justify-content: center;
+    padding-inline: var(--space-2xs);
     color: var(--color-text-muted);
-    transition:
-      color var(--duration-fast) var(--ease-settle),
-      opacity var(--duration-fast) var(--ease-settle);
+    font-size: var(--text-sm);
+    text-underline-offset: .4em;
   }
 
-  .site-nav__link::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: var(--border-hairline);
-    background-color: var(--color-ion);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform var(--duration-fast) var(--ease-reveal);
+  .site-nav a:hover,
+  .site-nav a:focus-visible,
+  .site-nav a[aria-current='location'] { color: var(--color-text-strong); text-decoration: underline; }
+  .site-header__menu:not([hidden]) { gap: var(--space-2xs); cursor: pointer; }
+  .site-header__bars {
+    inline-size: .85rem;
+    block-size: .45rem;
+    border-block: 1px solid var(--color-ion);
   }
 
-  .site-nav__link:hover,
-  .site-nav__link:focus-visible {
-    color: var(--color-text);
-  }
-
-  .site-nav__link:hover::after,
-  .site-nav__link:focus-visible::after {
-    transform: scaleX(1);
-  }
-
-  /* The masthead controls share one press treatment, so a destination behaves
-   * the same whether it is reached from here or from the Act Index. */
-  .site-nav__link:active {
-    opacity: var(--press-dim);
-    transition-duration: var(--duration-instant);
-  }
-
-  /*
-   * CURRENT DESTINATION. The accent is never alone: it arrives with a persistent
-   * rule and a weight step, so the state is legible in greyscale and to anyone
-   * who does not perceive the hue. (Measured, the accent against the muted text
-   * colour is about 1.1:1 in greyscale — which is to say, invisible.)
-   */
-  .site-nav__link[aria-current='location'] {
-    color: var(--color-text-strong);
-    font-weight: var(--weight-semibold);
-  }
-
-  .site-nav__link[aria-current='location']::after {
-    transform: scaleX(1);
-    background-color: var(--color-rule-ion);
-  }
-
-  /* ── Act Index trigger ──────────────────────────────────────────────────── */
-
-  .act-index__trigger {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2xs);
-    min-block-size: 44px;
-    padding-inline: var(--space-xs);
-    margin-inline-end: calc(var(--space-xs) * -1);
-
-    background: none;
-    border: 0;
-    cursor: pointer;
-
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-meta);
-    text-transform: uppercase;
-    color: var(--color-text);
-    transition: opacity var(--duration-fast) var(--ease-settle);
-  }
-
-  /* This is the control that opens the index on a phone, so it is the most
-   * pressed thing on a small viewport and the one most in need of an answer. */
-  .act-index__trigger:active {
-    opacity: var(--press-dim);
-    transition-duration: var(--duration-instant);
-  }
-
-  .act-index__trigger-bars {
-    display: grid;
-    gap: 3px;
-    inline-size: 12px;
-  }
-
-  .act-index__trigger-bars > i {
-    display: block;
-    block-size: 1px;
-    background-color: var(--color-ion);
-  }
-
-  .act-index__trigger-bars > i:nth-child(2) {
-    inline-size: 66%;
-  }
-
-  /*
-   * Focus only. The hover variant was decoration on a control that exists only
-   * below 48rem — a touch device, where `:hover` either never fires or fires on
-   * tap and sticks, leaving the bar permanently stretched. A keyboard user does
-   * benefit from a state change here, and with no transition it is an instant,
-   * unambiguous indicator.
-   */
-  .act-index__trigger:focus-visible .act-index__trigger-bars > i:nth-child(2) {
-    transform: scaleX(1.5);
-  }
-
-  /* ── Small viewports ────────────────────────────────────────────────────── */
-
-  /*
-   * Below the inline breakpoint the destinations move into the Act Index — but
-   * ONLY once script is present. `:global(html.js)` scopes the collapse to the
-   * enhanced state, so a visitor without JavaScript keeps a plain wrapped list
-   * they can actually reach, and the header grows a second row to hold it.
-   */
   @media (max-width: 47.999rem) {
-    :global(html.js) .site-nav {
-      display: none;
-    }
-
-    :global(html:not(.js)) .site-header {
-      /* The wrapped list needs a row of its own; the masthead stops being a
-       * fixed-height bar and simply grows. */
-      position: static;
-    }
-
-    :global(html:not(.js)) .site-header__inner {
-      flex-wrap: wrap;
-      padding-block: var(--space-xs);
-    }
-
-    :global(html:not(.js)) .site-nav__list {
-      flex-wrap: wrap;
-      gap: var(--space-sm) var(--space-md);
-    }
-
-    /*
-     * 44px TARGETS IN THE FALLBACK TOO.
-     *
-     * With script the destinations live in the Act Index, whose rows are already
-     * well past the comfort target. Without it this wrapped list IS the
-     * navigation, and it was the one place on the site asking for a ~38px tap
-     * while every other control had been taken to 44.
-     *
-     * The underline is pulled back up by exactly the padding that was added
-     * (`--space-xs` minus the `--space-2xs` it replaces), so the affordance
-     * stays where it sits everywhere else and only the hit area grows.
-     */
-    :global(html:not(.js)) .site-nav__link {
-      padding-block: var(--space-xs);
-    }
-
-    :global(html:not(.js)) .site-nav__link::after {
-      inset-block-end: var(--space-3xs);
-    }
+    :global(html.has-site-menu) .site-nav { display: none; }
+    :global(html:not(.has-site-menu)) .site-header { position: static; }
+    :global(html:not(.has-site-menu)) .site-header__inner { flex-wrap: wrap; }
+    :global(html:not(.has-site-menu)) .site-nav { order: 1; width: 100%; margin: 0; }
+    .site-nav ul { flex-wrap: wrap; }
   }
 
-  /* The trigger only exists below the inline breakpoint. */
   @media (min-width: 48rem) {
-    .act-index__trigger {
-      display: none;
-    }
+    .site-header__menu:not([hidden]) { display: none; }
   }
 </style>
