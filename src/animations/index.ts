@@ -24,6 +24,7 @@ import { runModules } from './core/registry';
 import { actSpyModule } from './modules/act-spy';
 import { apertureModule } from './modules/aperture';
 import { depthModule } from './modules/depth';
+import { explodedSystemModule } from './modules/exploded-system';
 import { headerModule } from './modules/header';
 import { introModule } from './modules/intro';
 import { revealModule } from './modules/reveal';
@@ -45,6 +46,7 @@ const MODULES: readonly AnimationModule[] = [
   apertureModule,
   depthModule,
   signatureModule,
+  explodedSystemModule,
 ];
 
 let teardown: (() => void) | null = null;
