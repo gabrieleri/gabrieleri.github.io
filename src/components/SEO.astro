@@ -62,6 +62,10 @@ const personSchema = {
 <meta name="description" content={description} />
 <link rel="canonical" href={canonicalUrl} />
 
+{Astro.url.pathname === '/' && (
+  <meta name="google-site-verification" content="ed0oG8eR67dnNSzR4FZ1uGZ0xU8D8WUmtwGrkf7064M" />
+)}
+
 {noindex && <meta name="robots" content="noindex, nofollow" />}
 
 <!-- Open Graph -->
