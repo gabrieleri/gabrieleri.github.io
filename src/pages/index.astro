@@ -1,23 +1,5 @@
 ---
-/**
- * HOMEPAGE
- * ───────────────────────────────────────────────────────────────────────────
- * One composition in five acts:
- *
- *   01  Identity  who this is, and the aperture admitting the flagship
- *   02  Proof     the work register, and the flagship expanded
- *   03  Depth     Surface → Logic → System
- *   04  Person    the record, and what the work consists of
- *   05  Exit      three ways to make contact, and the signature
- *
- * This file contains no styling and no animation logic by design — acts own
- * their presentation and `animations/` owns motion. Keeping it a manifest is
- * what makes the narrative order legible at a glance, and the order here is the
- * only place it is asserted: `ACTS` in consts.ts names the acts and drives the
- * index, but the sequence a reader actually experiences is this list.
- */
 import BaseLayout from '../layouts/BaseLayout.astro';
-
 import Identity from '../sections/home/Identity.astro';
 import Proof from '../sections/home/Proof.astro';
 import Depth from '../sections/home/Depth.astro';
@@ -25,15 +7,26 @@ import Person from '../sections/home/Person.astro';
 import Exit from '../sections/home/Exit.astro';
 ---
 
-{/*
-  `intro` arms the opening identity sequence and `actIndex` renders the mobile
-  index. Both are homepage-only: this is the one page that introduces the
-  identity, and the one page that has acts to index.
-*/}
-<BaseLayout intro actIndex>
+<BaseLayout>
   <Identity />
   <Proof />
   <Depth />
   <Person />
   <Exit />
 </BaseLayout>
+
+<script>
+  import '../animations/home-navigation';
+
+  const preference = matchMedia('(prefers-reduced-motion: no-preference)');
+  let initializing: Promise<void> | undefined;
+  const loadMotion = () => {
+    if (preference.matches && !initializing) {
+      initializing = import('../animations/index').then(({ startHomeMotion }) => {
+        startHomeMotion();
+      }).catch(() => { initializing = undefined; });
+    }
+  };
+  loadMotion();
+  preference.addEventListener('change', loadMotion);
+</script>

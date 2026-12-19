@@ -1,19 +1,5 @@
 ---
-/**
- * BASE LAYOUT
- * ───────────────────────────────────────────────────────────────────────────
- * The document shell. Every page renders through this.
- *
- * Responsibilities, in order:
- *   1. document metadata (delegated to SEO)
- *   2. the two pre-paint scripts: the `.js` flag and the theme, then optionally
- *      the opening sequence
- *   3. landmark structure: skip link → header → main → footer
- *   4. the ambient field and the mobile Act Index, both outside the landmarks
- *   5. loading the animation entry point
- */
 import '../styles/global.css';
-
 import ActIndex from '../components/ActIndex.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
@@ -26,235 +12,42 @@ interface Props {
   description?: string;
   noindex?: boolean;
   ogType?: 'website' | 'article';
-  /** Applied to <main>, for page-level layout hooks. */
-  mainClass?: string;
-  /**
-   * Arms the opening identity sequence. Homepage only — it introduces the
-   * identity, and re-running it on a case study would be an interruption rather
-   * than an introduction.
-   */
-  intro?: boolean;
-  /** Renders the mobile Act Index. Homepage only; the acts do not exist elsewhere. */
-  actIndex?: boolean;
+  ogImage?: string;
 }
 
-const {
-  title,
-  description,
-  noindex,
-  ogType,
-  mainClass,
-  intro = false,
-  actIndex = false,
-} = Astro.props;
-
-/**
- * BOOT SCRIPT — the `.js` flag, the theme, and the reveal contract, as source
- * text.
- *
- * All three decisions have to be made before first paint and none of them can
- * wait for a bundle to download:
- *
- *   `.js`        gates every from-state on the page. Without it applied
- *                pre-paint, `[data-reveal]` elements would render visible and
- *                then be hidden — a flash of content on every load.
- *   `data-theme` decides the palette. Applied late, a dark-preferring visitor
- *                who has chosen light sees a dark flash first.
- *   `.is-revealing`
- *                arms the reveal from-states, and is armed here — atomically
- *                with `.js` — so that the watchdog which strips it again is
- *                guaranteed to exist. See the reveal watchdog comment below.
- *
- * The theme block only ever writes an EXPLICIT stored choice. When nothing is
- * stored it writes nothing at all, leaving the CSS `prefers-color-scheme` rule
- * to decide — which is why a visitor who has never touched the control keeps
- * following their system, including when it changes.
- *
- * Every storage access is guarded. A browser that refuses storage falls back to
- * the system preference on each load, which is a slightly worse experience than
- * intended but never a broken one.
- */
-const BOOT_SCRIPT = `(function () {
-  var el = document.documentElement;
-  el.classList.add('js');
-  try {
-    var stored = localStorage.getItem('gar-theme');
-    if (stored === 'light' || stored === 'dark') el.setAttribute('data-theme', stored);
-  } catch (e) {}
-
-  /*
-   * THE REVEAL WATCHDOG.
-   *
-   * \`.js\` hides every [data-reveal] element, and everything that can undo
-   * that lives in the bundled chunk. This script cannot fail — it is emitted
-   * verbatim into the document — so it is what guarantees the hidden state
-   * can never outlive the thing meant to undo it. If the reveal module has
-   * not claimed the contract within three seconds, the from-states come off
-   * and the page is simply readable.
-   */
-  el.classList.add('is-revealing');
-
-  var timer = setTimeout(release, 3000);
-  function release() {
-    if (timer) { clearTimeout(timer); timer = 0; }
-    el.classList.remove('is-revealing');
-  }
-
-  window.__garReveal = {
-    claim: function () { if (timer) { clearTimeout(timer); timer = 0; } },
-    release: release
-  };
-})();`;
-
-/**
- * The intro arming script, as source text.
- *
- * It lives in the frontmatter and is injected with `set:html` rather than being
- * written inline in the template, because the body of an `is:inline` script is
- * raw text to the compiler, not JSX — an expression written there is emitted
- * verbatim, braces and all, and the browser gets a syntax error instead of a
- * script.
- *
- * WHAT IT DOES, AND WHY IT IS HERE RATHER THAN IN THE BUNDLE
- *
- * It decides three things that cannot wait for a chunk to download: whether an
- * opening sequence happens at all, which one, and how long the identity is
- * allowed to stay hidden if nothing ever claims it.
- *
- * This script is the only reason it is safe to hide an h1. Every other hidden
- * state on the site is undone by something that can fail to arrive — a chunk, a
- * plugin, a matchMedia revert. This one cannot: it is emitted verbatim into the
- * document, so if the page rendered at all, the watchdog exists. Three seconds
- * after arming, if `animations/modules/intro.ts` has not claimed the sequence,
- * every from-state is stripped and the identity is simply there. A 404 on the
- * GSAP chunk costs a returning visitor nothing and a first-time visitor three
- * seconds — never the content itself.
- *
- * Reduced motion is checked here so the from-states are never applied at all,
- * rather than applied and then fought off.
- */
-const INTRO_SCRIPT = `(function () {
-  var el = document.documentElement;
-  var reduced = false;
-  try { reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-  if (reduced) return;
-
-  var seen = false;
-  try {
-    seen = sessionStorage.getItem('garIntroSeen') === '1';
-    sessionStorage.setItem('garIntroSeen', '1');
-  } catch (e) {}
-
-  var mode = seen ? 'short' : 'full';
-  el.classList.add('is-intro', 'is-intro-' + mode);
-
-  var timer = setTimeout(release, 3000);
-  function release() {
-    if (timer) { clearTimeout(timer); timer = 0; }
-    el.classList.remove('is-intro', 'is-intro-full', 'is-intro-short');
-  }
-
-  window.__garIntro = {
-    mode: mode,
-    claim: function () { if (timer) { clearTimeout(timer); timer = 0; } return mode; },
-    release: release
-  };
-})();`;
+const { title, description, noindex, ogType, ogImage } = Astro.props;
 ---
 
 <!doctype html>
 <html lang={SITE.locale}>
   <head>
-    <SEO title={title} description={description} noindex={noindex} ogType={ogType} />
-
-    {/*
-      Icons are GENERATED from the canonical vector — `components/GarMark.astro`
-      — by `npm run icons`, never edited by hand. They previously came from the
-      superseded raster in `src/assets/brand/`, which is a different mark in a
-      different palette, so the tab showed one logo and the site showed another.
-      Re-run the script after any correction to the component; the artwork itself
-      is never redrawn or re-proportioned by it.
-    */}
+    <SEO {title} {description} {noindex} {ogType} {ogImage} />
     <link rel="icon" href="/favicon.png" sizes="32x32" type="image/png" />
     <link rel="icon" href="/favicon-96.png" sizes="96x96" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-
-    {/*
-      Both text cuts are preloaded: the display cut sets the largest text on the
-      page (the identity, and every act title), so it is on the critical path for
-      LCP just as much as the body cut is. The mono cut is not preloaded — it
-      only ever sets small metadata, and the metric-matched fallback covers the
-      swap without moving anything.
-
-      `crossorigin` is required on font preloads even for same-origin requests:
-      fonts are always fetched in CORS mode, and a preload without it fetches the
-      file a second time rather than matching the cached response.
-    */}
-    <link
-      rel="preload"
-      href="/fonts/archivo-body.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-    <link
-      rel="preload"
-      href="/fonts/archivo-display.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
-
-    {/*
-      One of the project's two inline scripts. `is:inline` so Astro leaves it in
-      the head verbatim rather than bundling and deferring it — deferred, it
-      would run after first paint and defeat its own purpose.
-    */}
-    <script is:inline set:html={BOOT_SCRIPT} />
-
-    {/* Homepage only. See INTRO_SCRIPT above for what it does and why it is
-        inline rather than bundled. */}
-    {intro && <script is:inline set:html={INTRO_SCRIPT} />}
-
-    {/* Bundled, deferred by default. Failure here degrades to the static page. */}
-    <script>
-      import '../animations/index';
+    <link rel="preload" href="/fonts/archivo-display.woff2" as="font" type="font/woff2" crossorigin />
+    <script is:inline>
+      try {
+        const theme = localStorage.getItem('gar-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {}
     </script>
   </head>
-
   <body>
-    {/*
-      The ambient field. Fixed, decorative, aria-hidden and behind everything at
-      `--z-field`. First in the body so it cannot be caught inside a stacking
-      context created by a later section.
-    */}
-    <div class="field" aria-hidden="true" data-field></div>
-
+    <div class="field" aria-hidden="true"></div>
     <SkipLink target="main-content" />
     <Header />
-
-    <main id="main-content" class={mainClass} tabindex="-1">
+    <main id="main-content" tabindex="-1">
       <slot />
     </main>
-
     <Footer />
-
-    {/*
-      Last in the document, after every landmark. A modal dialog is moved to the
-      top layer when opened, so its position in the DOM is irrelevant visually —
-      but keeping it here means it is also last in the reading order while
-      closed, where it belongs.
-    */}
-    {actIndex && <ActIndex />}
+    <ActIndex />
+    <script>
+      import '../animations/project-transition';
+    </script>
   </body>
 </html>
 
 <style is:global>
-  /*
-   * `main` is programmatically focusable so the skip link can move focus into
-   * it, but it must never show a focus ring from that programmatic move.
-   */
-  main:focus {
-    outline: none;
-  }
+  main:focus { outline: none; }
 </style>

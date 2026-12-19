@@ -1,88 +1,60 @@
 ---
-/**
- * ACT 03 — DEPTH
- * ───────────────────────────────────────────────────────────────────────────
- * Surface → Logic → System: the second of the three memorable moments, and the
- * only act whose argument is carried by a figure rather than by prose.
- *
- * WHY THIS ACT IS NOT PINNED
- * A pin was budgeted for this sequence and is deliberately not spent. The test a
- * pin has to pass is: *does watching the figure assemble teach the reader
- * something that seeing it complete does not?* Here the honest answer is that
- * the assembly makes the ORDER legible — and the order is already carried by the
- * numbered indices and by the trace's top-to-bottom direction, both of which are
- * static. So the sequence plays once as the figure arrives, and costs the reader
- * nothing: no 180vh of captured scroll, no scroll-position maths, and no risk of
- * a reader fighting the page to get past a diagram.
- *
- * The legend beneath the figure is not a caption. It is the same three
- * definitions in reading form, so the act works for someone who never sees the
- * figure animate — or never sees the figure at all.
- */
-import { ACTS, DEPTH, STRATA } from '../../consts';
 import Act from '../../components/Act.astro';
-import SlsFigure from '../../components/SlsFigure.astro';
-
-const act = ACTS.find((entry) => entry.id === 'system')!;
+import { ACTS, FLAGSHIP, STRATA } from '../../consts';
 ---
 
-<Act act={act}>
-  <p class="lead" data-reveal>{DEPTH.lead}</p>
-
-  {/*
-    `data-reveal` here is load-bearing beyond its own fade: `modules/depth.ts`
-    waits for this element's `data-reveal-done` before starting the figure's
-    assembly, so the explanation never begins while its subject is still
-    arriving. Removing it does not just drop a fade — it un-gates the sequence.
-  */}
-  <div class="depth__figure" data-reveal="rise">
-    <SlsFigure />
-  </div>
-
-  <dl class="depth__legend" data-reveal-group>
-    {
-      STRATA.map((stratum) => (
-        <div class="depth__legend-item" data-reveal="rise">
-          <dt class="depth__legend-term">{stratum.title}</dt>
-          <dd class="depth__legend-def">{stratum.body}</dd>
+<Act act={ACTS[1]} band>
+  <p class="prose">A lineup is editable before a matchday and becomes a record once the deadline passes. Those two states serve different jobs.</p>
+  <ol class="depth-steps">
+    {STRATA.map((step) => (
+      <li>
+        <span class="depth-steps__index index-numeral" aria-hidden="true">{step.index}</span>
+        <div>
+          <h3>{step.caption}</h3>
+          <p>{step.body}</p>
         </div>
-      ))
-    }
-  </dl>
+      </li>
+    ))}
+  </ol>
+  <a class="action" href={`${FLAGSHIP.href}#decision`}>Read the engineering decision <span aria-hidden="true">↗</span></a>
 </Act>
 
 <style>
-  .depth__figure {
-    margin-block-start: var(--space-lg);
-  }
-
-  .depth__legend {
-    margin-block-start: var(--space-lg);
+  .depth-steps { border-block-start: var(--border-hairline) solid var(--color-rule); }
+  .depth-steps li {
     display: grid;
-    gap: var(--space-md);
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: var(--space-sm);
+    padding-block: var(--space-sm);
+    border-block-end: var(--border-hairline) solid var(--color-rule);
   }
-
-  .depth__legend-term {
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    font-weight: var(--weight-medium);
-    letter-spacing: var(--tracking-meta);
-    text-transform: uppercase;
+  .depth-steps__index {
     color: var(--color-ion);
-    margin-block-end: var(--space-3xs);
+    position: relative;
+    width: fit-content;
   }
-
-  .depth__legend-def {
-    margin: 0;
-    font-size: var(--text-sm);
-    line-height: var(--leading-normal);
-    color: var(--color-text-muted);
+  .depth-steps__index::after {
+    content: '';
+    display: block;
+    block-size: 1px;
+    margin-block-start: .2em;
+    background: currentColor;
+    transform-origin: left center;
   }
-
-  @media (min-width: 48rem) {
-    .depth__legend {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: var(--grid-gap);
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .depth-steps__index::after {
+        animation: depth-trace linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 43%;
+      }
+      @keyframes depth-trace { from { scale: .2 1; } to { scale: 1; } }
     }
+  }
+  .depth-steps h3 { font-weight: var(--weight-bold); color: var(--color-text-strong); }
+  .depth-steps p { color: var(--color-text-muted); max-inline-size: 55ch; }
+  @media (min-width: 44rem) {
+    .depth-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); }
+    .depth-steps li { grid-template-columns: 1fr; gap: var(--space-xs); }
   }
 </style>

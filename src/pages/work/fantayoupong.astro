@@ -1,305 +1,173 @@
 ---
-/**
- * /work/fantayoupong — CASE STUDY
- * ───────────────────────────────────────────────────────────────────────────
- * The route, its document structure, and the chapters as far as the supplied
- * facts reach.
- *
- * CONTENT POLICY — read before extending this file:
- *   • Every technical claim here is verifiable from the project repositories.
- *   • No metrics (users, matches, uptime, revenue) are stated, because none have
- *     been supplied. Invented numbers on a case study are the fastest way to
- *     lose a reader who knows the domain.
- *   • No screenshots are referenced, and no placeholder media frame is drawn.
- *     When real captures exist, put them in `src/assets/work/fantayoupong/` and
- *     render them through <Image> with explicit dimensions so they reserve
- *     layout space.
- *
- * The chapter scaffold follows the standard arc and each chapter is a landmark
- * with its own heading, so the outline is already correct and filling in prose
- * requires no structural change.
- *
- * This page does NOT arm the opening sequence or the Act Index. It has no acts,
- * and re-running the identity introduction here would be an interruption rather
- * than an introduction.
- */
-import BaseLayout from '../../layouts/BaseLayout.astro';
+import { Image } from 'astro:assets';
 import ExplodedSystem from '../../components/ExplodedSystem.astro';
-import { FLAGSHIP_FACTS, SITE } from '../../consts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import lineup from '../../assets/projects/fantayoupong-lineup.webp';
+import scores from '../../assets/projects/fantayoupong-scores.webp';
+import { FLAGSHIP, SITE } from '../../consts';
 
-const title = 'FantaYouPong';
-const description =
-  'Case study: FantaYouPong — a fantasy-sport platform of two Flutter applications ' +
-  `on a shared Firebase backend, led by ${SITE.name}.`;
-
-/**
- * Case-study chapters. Kept as data so the in-page contents list and the
- * chapters themselves can never drift out of sync.
- */
-const CHAPTERS = [
-  {
-    id: 'overview',
-    index: '01',
-    heading: 'Overview',
-    body: 'FantaYouPong is a fantasy-sport platform with a management app and a separate app for participants. Both are built with Flutter for Android and iOS.',
-  },
-  {
-    id: 'role',
-    index: '02',
-    heading: 'Role',
-    body: 'Lead Developer. Architecture, data modelling, security rules, release engineering and the testing discipline across both applications.',
-  },
-  {
-    id: 'architecture',
-    index: '03',
-    heading: 'Architecture',
-    body: 'Both Flutter apps use the same Firebase backend. Cloud Firestore stores data, Cloud Functions runs server-side logic, and Cloud Storage holds media. Firestore and Storage security rules enforce access.',
-  },
-  {
-    id: 'challenges',
-    index: '04',
-    heading: 'Engineering challenges',
-    body: 'Firestore query design links the data model to the interface. Composite indexes are maintained alongside the queries that require them.',
-  },
-  {
-    id: 'outcome',
-    index: '05',
-    heading: 'Outcome',
-    body: 'The management and user-facing apps shipped on Android and iOS with a shared Firebase backend.',
-  },
-] as const;
-
-/**
- * The three facts come from `consts.ts` and are the same object the identity
- * act's aperture reads. They were declared locally here, which meant the hero
- * and the case study each held their own copy of the project's role, platforms
- * and stack — and two copies of one fact is one fact and one future
- * contradiction.
- */
+const description = 'How Gabriele Ricucci helped build FantaYouPong, from saving a Flutter lineup to displaying the matchday result from a frozen Firestore snapshot.';
+const chapters = [
+  { id: 'product', label: 'Product' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'decision', label: 'Engineering decision' },
+  { id: 'outcome', label: 'Release' },
+];
 ---
 
-<BaseLayout title={title} description={description} ogType="article">
+<BaseLayout title={FLAGSHIP.title} {description} ogType="article" ogImage="/social/fantayoupong.jpg">
   <article class="case">
-    {/* ── Header ─────────────────────────────────────────────────────────── */}
-    <header class="case__header">
-      <div class="wrap case__hero" data-exploded-hero>
+    <header class="wrap case__hero">
+      <a class="action case__back" href="/#work"><span aria-hidden="true">←</span> Selected work</a>
+      <div class="case__hero-grid">
         <div class="case__intro">
-          <p class="case__back">
-            <a class="link" href="/#work">Selected work</a>
-          </p>
           <p class="eyebrow">Case study</p>
-          <h1 class="display-act case__title" data-project-title>{title}</h1>
-          <p class="lead case__lead">
-            Two Flutter apps for a fantasy-sport platform, with a shared Firebase backend.
-          </p>
+          <h1 class="display-act case__title" data-project-title>{FLAGSHIP.title}</h1>
+          <p class="lead">{FLAGSHIP.summary}</p>
           <dl class="case__facts">
-            {
-              FLAGSHIP_FACTS.map((fact) => (
-                <div class="case__fact">
-                  <dt class="eyebrow">{fact.term}</dt>
-                  <dd class="case__fact-value">{fact.value}</dd>
-                </div>
-              ))
-            }
+            <div><dt>Role</dt><dd>{FLAGSHIP.role}</dd></div>
+            <div><dt>Platforms</dt><dd>iOS, Android</dd></div>
+            <div><dt>Stack</dt><dd>Flutter, Dart, Firebase</dd></div>
           </dl>
-          <a class="case__architecture-link" href="#architecture">
-            Explore the architecture <span aria-hidden="true">↓</span>
-          </a>
+          <div class="case__actions">
+            <a class="action action--primary" href="#architecture">Explore the system <span aria-hidden="true">↓</span></a>
+            <a class="action" href={FLAGSHIP.website}>Visit the product <span aria-hidden="true">↗</span></a>
+          </div>
         </div>
-        <ExplodedSystem />
+        <figure class="case__cover">
+          <Image src={lineup} alt="The FantaYouPong lineup editor showing the deadline and a validated lineup" width={540} format="webp" loading="eager" />
+          <figcaption>Lineup editor · Official App Store screenshot</figcaption>
+        </figure>
       </div>
     </header>
 
-    {/* ── Contents ───────────────────────────────────────────────────────── */}
-    <nav class="case__contents" aria-labelledby="contents-heading">
-      <div class="wrap">
-        <h2 id="contents-heading" class="eyebrow">Contents</h2>
-        <ol class="case__contents-list">
-          {
-            CHAPTERS.map((chapter) => (
-              <li>
-                <a class="case__contents-link" href={`#${chapter.id}`}>
-                  <span class="index-numeral">{chapter.index}</span>
-                  <span>{chapter.heading}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ol>
-      </div>
+    <nav class="case__toc" aria-label="Case study contents">
+      <ul class="wrap">
+        {chapters.map((chapter) => <li><a class="action" href={`#${chapter.id}`}>{chapter.label}</a></li>)}
+      </ul>
     </nav>
 
-    {/* ── Chapters ───────────────────────────────────────────────────────── */}
-    {
-      CHAPTERS.map((chapter) => (
-        <section
-          class="case__chapter"
-          id={chapter.id}
-          aria-labelledby={`${chapter.id}-heading`}
-        >
-          <div class="wrap spine">
-            <div class="spine__rail">
-              <p class="eyebrow" data-reveal>
-                <span class="case__eyebrow-index">{chapter.index}</span>
-              </p>
-            </div>
-
-            <div data-reveal-group>
-              <h2 id={`${chapter.id}-heading`} class="display-section" data-reveal="rise">
-                {chapter.heading}
-              </h2>
-              <div class="case__chapter-body prose" data-reveal>
-                <p>{chapter.body}</p>
-              </div>
-            </div>
-          </div>
-        </section>
-      ))
-    }
-
-    {/* ── Footer nav ─────────────────────────────────────────────────────── */}
-    <footer class="case__footer">
-      <div class="wrap">
-        <hr class="rule" />
-        <p class="case__footer-link">
-          <a class="link" href="/#contact">Get in touch about this project</a>
-        </p>
+    <section class="wrap case__chapter" id="product" aria-labelledby="product-heading">
+      <div class="case__product">
+        <div>
+          <h2 class="display-section" id="product-heading">From lineup to scorecard</h2>
+          <p class="prose">Players choose starters and order their bench before the deadline. After the matchday, the scorecard shows who counted and how the total was built from individual ratings, bonuses and penalties.</p>
+          <p class="prose">As lead developer, my work spans the Flutter apps and their shared Firebase backend, including data modelling and release engineering.</p>
+        </div>
+        <figure class="case__capture">
+          <Image src={scores} alt="The matchday scorecard with individual player ratings, adjustments and the total score" width={540} format="webp" loading="lazy" />
+          <figcaption>Matchday scorecard · Official App Store screenshot</figcaption>
+        </figure>
       </div>
-    </footer>
+    </section>
+
+    <section class="case__architecture" id="architecture" aria-labelledby="architecture-heading">
+      <div class="wrap case__chapter">
+        <h2 class="display-section" id="architecture-heading">Two apps, one backend</h2>
+        <p class="prose">Participants use the game app. The separate management app supports operations. Both use a shared Firebase backend.</p>
+        <ExplodedSystem />
+      </div>
+    </section>
+
+    <section class="wrap case__chapter" id="decision" aria-labelledby="decision-heading">
+      <h2 class="display-section" id="decision-heading">Show what the server actually saved</h2>
+      <div class="case__decision">
+        <div>
+          <h3>The race</h3>
+          <p>A player could submit lineup A and keep editing to lineup B while the save was in flight. The success state could then imply that B had been saved, even though the server had written A.</p>
+        </div>
+        <div>
+          <h3>The decision</h3>
+          <p>The editor holds edits during the request and displays the starting lineup and bench order confirmed by the server. Editing resumes when the request completes, including after a failure.</p>
+        </div>
+        <div>
+          <h3>The verification</h3>
+          <p>The regression test holds the request open, attempts an edit and checks that success displays the server’s bench order. It also checks that editing resumes after both outcomes.</p>
+        </div>
+      </div>
+      <div class="case__actions">
+        <a class="action" href={FLAGSHIP.test}>Read the regression test <span aria-hidden="true">↗</span></a>
+        <a class="action" href={FLAGSHIP.lineupService}>Read the lineup service <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="wrap case__chapter" id="outcome" aria-labelledby="outcome-heading">
+      <h2 class="display-section" id="outcome-heading">Available on iOS and Android</h2>
+      <p class="prose">The game is available through the official stores. The public Flutter client is also available on GitHub.</p>
+      <div class="case__actions">
+        <a class="action" href={FLAGSHIP.apple}>App Store <span aria-hidden="true">↗</span></a>
+        <a class="action" href={FLAGSHIP.android}>Google Play <span aria-hidden="true">↗</span></a>
+        <a class="action" href={FLAGSHIP.source}>Client source <span aria-hidden="true">↗</span></a>
+      </div>
+      <a class="action action--primary case__contact" href="/#contact">Contact {SITE.name} <span aria-hidden="true">↗</span></a>
+    </section>
   </article>
 </BaseLayout>
 
 <style>
-  .case__header {
-    padding-block: var(--space-xl) var(--space-2xl);
-  }
-
-  .case__hero {
-    display: grid;
-    gap: var(--space-xl);
-    align-items: center;
-  }
-
-  .case__intro {
-    container-type: inline-size;
-  }
-
-  .case__back a {
-    display: inline-flex;
-    align-items: center;
-    min-block-size: 48px;
-    margin-block-end: var(--space-md);
-    font-size: var(--text-sm);
-  }
-
-  .case__architecture-link {
-    display: flex;
-    inline-size: fit-content;
-    align-items: center;
-    gap: var(--space-xs);
-    min-block-size: 48px;
-    margin-block-start: var(--space-lg);
-    padding-inline: var(--space-sm);
-    border: var(--border-hairline) solid var(--color-rule-ui);
-    color: var(--color-ion);
-    font-size: var(--text-sm);
-    transition: background-color var(--duration-fast) var(--ease-settle);
-  }
-
-  .case__architecture-link:hover {
-    background-color: var(--color-surface-raised);
-  }
-
-  .case__eyebrow-index {
-    color: var(--color-ion);
-    font-variant-numeric: tabular-nums;
-  }
-
+  .case__hero { padding-block: var(--space-md) clamp(1.75rem, 5vw, 4rem); }
+  .case__back { margin-block-end: var(--space-sm); padding-inline: 0; border-color: transparent; }
+  .case__hero-grid { display: grid; align-items: center; gap: clamp(1.25rem, 4vw, 3.5rem); }
+  .case__intro { container-type: inline-size; }
   .case__title {
-    margin-block: var(--space-sm) var(--space-md);
-    font-size: clamp(2rem, 13cqi, 4.65rem);
+    margin-block: var(--space-2xs) var(--space-sm);
+    font-size: clamp(1.875rem, 13cqi, 4.65rem);
     text-transform: none;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
-
-  .case__lead {
-    max-inline-size: var(--measure-narrow);
-  }
-
-  /* ── Facts ────────────────────────────────────────────────────────────── */
-
+  .case__hero .lead { max-inline-size: 41ch; }
   .case__facts {
-    margin-block-start: var(--space-lg);
-    padding-block-start: var(--space-sm);
+    display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md);
+    margin-block-start: var(--space-md); padding-block-start: var(--space-xs);
     border-block-start: var(--border-hairline) solid var(--color-rule);
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
-    gap: var(--space-sm);
-  }
-
-  .case__fact-value {
-    margin-block-start: var(--space-2xs);
-    margin-inline-start: 0;
     font-size: var(--text-sm);
-    color: var(--color-text);
   }
-
-  @media (min-width: 64rem) {
-    .case__hero {
-      grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-    }
+  .case__facts dt { font-weight: var(--weight-bold); color: var(--color-text-strong); }
+  .case__facts dd { color: var(--color-text-muted); }
+  .case__actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-block-start: var(--space-md); }
+  .case__cover, .case__capture {
+    margin: 0;
+    min-width: 0;
+    padding: var(--space-sm);
+    border: var(--border-hairline) solid var(--color-rule);
+    background: var(--color-surface-raised);
   }
-
-  /* ── Contents ─────────────────────────────────────────────────────────── */
-
-  .case__contents {
-    padding-block: var(--space-xl);
-    background-color: var(--color-surface-alt);
+  .case__cover img, .case__capture img {
+    width: 100%; height: auto; display: block;
+    border: var(--border-hairline) solid var(--color-rule);
   }
-
-  .case__contents-list {
-    margin-block-start: var(--space-md);
-    display: grid;
-    gap: var(--space-2xs);
-  }
-
-  /* `--space-xs` rather than `--space-2xs`: at 8px these rows were 40px tall,
-   * just under a thumb's target, and they are the page's primary navigation. */
-  .case__contents-link {
-    display: flex;
-    align-items: baseline;
-    min-block-size: 48px;
-    gap: var(--space-sm);
-    padding-block: var(--space-xs);
+  .case__cover img { aspect-ratio: 1.18; object-fit: cover; object-position: top; }
+  .case__cover figcaption, .case__capture figcaption {
+    margin-block-start: var(--space-xs);
     font-size: var(--text-sm);
     color: var(--color-text-muted);
-    transition: color var(--duration-fast) var(--ease-settle);
   }
-
-  .case__contents-link:hover,
-  .case__contents-link:focus-visible {
-    color: var(--color-text-strong);
+  .case__toc {
+    background: var(--color-surface-alt);
+    padding-block: var(--space-xs);
+    border-block: var(--border-hairline) solid var(--color-rule);
   }
-
-  /* ── Chapters ─────────────────────────────────────────────────────────── */
-
-  .case__chapter {
-    padding-block: var(--space-block);
+  .case__toc ul { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+  .case__toc .action { border-color: transparent; }
+  .case__chapter { padding-block: clamp(2rem, 5vw, 4.25rem); }
+  .case__chapter .prose { margin-block-start: var(--space-sm); }
+  .case__architecture { background: var(--color-surface-alt); }
+  .case__product { display: grid; align-items: start; gap: var(--space-lg); }
+  .case__capture { width: min(100%, 16rem); }
+  .case__decision {
+    display: grid; gap: var(--space-md);
+    margin-block-start: var(--space-md);
+    padding-block-start: var(--space-md);
     border-block-start: var(--border-hairline) solid var(--color-rule);
   }
-
-  .case__chapter-body {
-    margin-block-start: var(--space-md);
+  .case__decision h3 { font-weight: var(--weight-bold); margin-block-end: var(--space-2xs); }
+  .case__decision p { color: var(--color-text-muted); }
+  .case__contact { margin-block-start: var(--space-md); }
+  @media (min-width: 43rem) {
+    .case__product { grid-template-columns: minmax(0, 1fr) minmax(12rem, 26%); }
+    .case__decision { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
-
-  /* ── Footer ───────────────────────────────────────────────────────────── */
-
-  .case__footer {
-    padding-block: var(--space-xl) var(--space-2xl);
-  }
-
-  .case__footer-link {
-    margin-block-start: var(--space-lg);
-    font-size: var(--text-sm);
+  @media (min-width: 49rem) {
+    .case__hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
   }
 </style>
